@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const model = process.env.AI_MODEL;
   if (!apiKey || !model) {
     return NextResponse.json({
-      error: "The AI service is not configured, so the companion can’t respond yet. Your message has not been saved.",
+      error: "The AI service isn’t configured yet. Add AI_API_KEY and AI_MODEL to the server environment to enable replies. Your message has not been saved.",
     }, { status: 503 });
   }
 

@@ -44,15 +44,13 @@ export async function SiteHeader() {
               <Link href="/settings" className="focus-ring rounded-sm text-sm text-muted hover:text-ink">Your space</Link>
               <form action={signOut}><button className="focus-ring rounded-full border border-[#d9c8c3] px-4 py-2 text-sm hover:bg-white">Sign out</button></form>
             </div>
-          ) : configured ? (
+          ) : (
             <Link
               href="/auth"
-              className="focus-ring rounded-full border border-[#d9c8c3] px-4 py-2 text-sm transition-colors hover:bg-white"
+              className="focus-ring rounded-full bg-rose px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#8f4e57]"
             >
-              Sign in
+              Get started
             </Link>
-          ) : (
-            <span className="hidden text-xs text-muted sm:inline">A space at your pace</span>
           )}
           <details className="relative md:hidden">
             <summary aria-label="Open navigation menu" className="focus-ring grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full hover:bg-white">
@@ -64,7 +62,7 @@ export async function SiteHeader() {
                   {link.label}
                 </Link>
               ))}
-              {signedIn ? <Link href="/settings" className="rounded px-3 py-2.5 text-sm hover:bg-white">Your space</Link> : configured && <Link href="/auth" className="rounded px-3 py-2.5 text-sm hover:bg-white">Sign in</Link>}
+              {signedIn ? <Link href="/settings" className="rounded px-3 py-2.5 text-sm hover:bg-white">Your space</Link> : <Link href="/auth" className="rounded px-3 py-2.5 text-sm font-medium text-rose hover:bg-white">Get started</Link>}
               {signedIn && <form action={signOut} className="p-3"><button className="text-sm text-muted">Sign out</button></form>}
             </nav>
           </details>
