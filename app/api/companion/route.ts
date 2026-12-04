@@ -45,8 +45,8 @@ export async function POST(request: Request) {
     });
   }
 
-  const apiKey = process.env.AI_API_KEY;
-  const model = process.env.AI_MODEL;
+  const apiKey = process.env.AI_API_KEY?.trim();
+  const model = process.env.AI_MODEL?.trim();
   if (!apiKey || !model) {
     return NextResponse.json({
       error: "The AI service isn’t configured yet. Add AI_API_KEY and AI_MODEL to the server environment to enable replies. Your message has not been saved.",
@@ -83,6 +83,12 @@ export async function POST(request: Request) {
       }),
     });
     if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        return NextResponse.json({ error: "The AI provider rejected its credentials. Check the server-side AI_API_KEY." }, { status: 502 });
+      }
+      if (response.status === 404) {
+        return NextResponse.json({ error: "The AI provider could not find this model or endpoint. Check AI_MODEL and AI_BASE_URL." }, { status: 502 });
+      }
       return NextResponse.json({ error: "The companion couldn’t respond just now. Please try again in a little while." }, { status: 502 });
     }
     const result: unknown = await response.json();

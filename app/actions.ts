@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getSafeAuthDestination } from "@/lib/auth-destination";
 
 const emailSchema = z.string().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
@@ -16,35 +17,37 @@ function authUnavailable() {
 
 export async function signIn(formData: FormData) {
   authUnavailable();
+  const next = getSafeAuthDestination(formData.get("next"));
   const email = emailSchema.safeParse(formData.get("email"));
   const password = passwordSchema.safeParse(formData.get("password"));
-  if (!email.success || !password.success) redirect("/auth?error=invalid");
+  if (!email.success || !password.success) redirect(`/auth?error=invalid&next=${encodeURIComponent(next)}`);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: email.data,
     password: password.data,
   });
-  if (error) redirect("/auth?error=credentials");
-  redirect("/community");
+  if (error) redirect(`/auth?error=credentials&next=${encodeURIComponent(next)}`);
+  redirect(next);
 }
 
 export async function signUp(formData: FormData) {
   authUnavailable();
+  const next = getSafeAuthDestination(formData.get("next"));
   const email = emailSchema.safeParse(formData.get("email"));
   const password = passwordSchema.safeParse(formData.get("password"));
-  if (!email.success || !password.success) redirect("/auth?error=invalid");
+  if (!email.success || !password.success) redirect(`/auth?error=invalid&next=${encodeURIComponent(next)}`);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email: email.data,
     password: password.data,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=%2Fcommunity`,
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
-  if (error) redirect("/auth?error=signup");
-  redirect("/auth?created=1");
+  if (error) redirect(`/auth?error=signup&next=${encodeURIComponent(next)}`);
+  redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
 }
 
 export async function signOut() {

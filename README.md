@@ -13,11 +13,11 @@ Use Node.js 20.9 or later and npm.
 5. In Supabase Auth, configure the site URL and add `http://localhost:3000/auth/reset` to allowed redirect URLs.
 6. Start the app with `npm run dev`.
 
-The app intentionally does not include seeded user stories or simulated AI output. Without Supabase, account-backed experiences show a setup notice. Without both `AI_API_KEY` and `AI_MODEL`, the companion reports that it is unavailable.
+The app intentionally does not include seeded user stories or simulated AI output. Without Supabase, account-backed experiences show a setup notice. The AI companion requires a server-side provider key; the local template defaults to the OpenAI-compatible `gpt-4o-mini` model.
 
 ## Optional integrations
 
-- **AI companion:** Set `AI_API_KEY` and `AI_MODEL`. `AI_BASE_URL` defaults to the OpenAI-compatible API URL. These values are server-only. Configure provider data-retention settings before processing real user conversations.
+- **AI companion:** Set `AI_API_KEY` and `AI_MODEL`. `AI_BASE_URL` defaults to OpenAI’s API and can be changed for another OpenAI-compatible provider. These values are server-only; never use a `NEXT_PUBLIC_` prefix. Configure provider data-retention settings before processing real user conversations.
 - **Account deletion:** Set `SUPABASE_SERVICE_ROLE_KEY` on the server only. Never prefix this key with `NEXT_PUBLIC_` or expose it to a browser.
 - **Crisis resources:** Set `NEXT_PUBLIC_CRISIS_RESOURCES_URL` only after verifying that it leads to appropriate, current resources for your users’ region. The app does not invent local phone numbers.
 - **Production auth links:** Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin and configure matching Supabase redirect URLs.

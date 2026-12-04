@@ -11,12 +11,13 @@ export default async function CompanionPage({
 }) {
   const params = await searchParams;
   const configured = isSupabaseConfigured();
+  const aiConfigured = Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_MODEL?.trim());
   let signedIn = false;
-  if (configured) {
+  if (configured && aiConfigured) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     signedIn = Boolean(user);
-    if (!signedIn) redirect("/auth?next=companion");
+    if (!signedIn) redirect("/auth?next=%2Fcompanion");
   }
   return (
     <div className="page-shell max-w-4xl py-14 sm:py-20">
@@ -28,7 +29,19 @@ export default async function CompanionPage({
         <p className="mt-1 text-muted">This AI is not a therapist or a substitute for professional care. It can make mistakes and doesn&apos;t know what another person is thinking.</p>
       </div>
       <div className="mt-8">
-        {!configured ? <SetupNotice feature="The AI companion" /> : signedIn ? <CompanionChat initialMode={params.mode ?? "listen"} /> : null}
+        {!configured ? <SetupNotice feature="The AI companion" /> : !aiConfigured ? (
+          <div role="status" className="border border-[#e8dcd4] bg-white/70 p-6 sm:p-8">
+            <p className="eyebrow">One last setup step</p>
+            <h2 className="mt-2 font-serif text-2xl">The AI companion is ready to connect.</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+              Add <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_API_KEY</code> and
+              {" "}<code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_MODEL</code> to your server environment
+              (or local <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">.env.local</code>) to enable real replies, then restart the app.
+              The current integration uses an OpenAI-compatible Chat Completions API.
+            </p>
+            <p className="mt-3 text-xs leading-5 text-muted">Keep the AI key server-side. Do not paste it into chat or expose it in browser code.</p>
+          </div>
+        ) : signedIn ? <CompanionChat initialMode={params.mode ?? "listen"} /> : null}
       </div>
       <p className="mt-6 text-xs leading-5 text-muted">
         If you may be in immediate danger, contact your local emergency services or someone you trust. Visit our <Link className="soft-link" href="/safety">safety page</Link> for more information.
