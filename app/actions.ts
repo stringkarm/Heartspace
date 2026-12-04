@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
+import { BUDDY_INTERESTS, BUDDY_REPORT_REASONS } from "@/lib/match-buddy";
 
 const emailSchema = z.string().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
@@ -367,6 +368,180 @@ export async function blockPostAuthor(formData: FormData) {
   const { error } = await supabase.rpc("block_post_author", { p_post_id: postId.data });
   if (error) redirect("/community?error=block");
   redirect("/community?blocked=1");
+}
+
+const buddyProfileSchema = z.object({
+  interests: z.array(z.enum(BUDDY_INTERESTS)).min(1).max(5),
+  available: z.boolean(),
+});
+
+export async function saveBuddyProfile(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const parsed = buddyProfileSchema.safeParse({
+    interests: [...new Set(formData.getAll("interest").filter((value): value is string => typeof value === "string"))],
+    available: formData.get("available") === "on",
+  });
+  if (!parsed.success) redirect("/match-buddy?error=profile");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { data: existing, error: lookupError } = await supabase.from("buddy_profiles")
+    .select("user_id, is_restricted").eq("user_id", user.id).maybeSingle();
+  if (lookupError) redirect("/match-buddy?error=setup");
+  if (existing?.is_restricted) redirect("/match-buddy?error=restricted");
+  if (!existing && formData.get("confirmAdult") !== "on") redirect("/match-buddy?error=age");
+
+  const result = existing
+    ? await supabase.from("buddy_profiles").update({
+        interests: parsed.data.interests,
+        is_available: parsed.data.available,
+        updated_at: new Date().toISOString(),
+      }).eq("user_id", user.id)
+    : await supabase.from("buddy_profiles").insert({
+        user_id: user.id,
+        interests: parsed.data.interests,
+        is_available: parsed.data.available,
+        adult_confirmed_at: new Date().toISOString(),
+      });
+  if (result.error) redirect("/match-buddy?error=profile");
+  redirect("/match-buddy?status=profile-saved");
+}
+
+export async function requestBuddy(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const parsed = z.object({
+    recipientId: z.string().uuid(),
+    sharedInterest: z.enum(BUDDY_INTERESTS),
+  }).safeParse({
+    recipientId: formData.get("recipientId"),
+    sharedInterest: formData.get("sharedInterest"),
+  });
+  if (!parsed.success) redirect("/match-buddy?error=request");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.rpc("create_buddy_request", {
+    p_recipient_id: parsed.data.recipientId,
+    p_shared_interest: parsed.data.sharedInterest,
+  });
+  if (error) redirect(`/match-buddy?error=${error.code === "23505" ? "duplicate" : "request"}`);
+  redirect("/match-buddy?status=request-sent");
+}
+
+export async function respondBuddyRequest(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const parsed = z.object({
+    requestId: z.string().uuid(),
+    decision: z.enum(["accept", "decline", "cancel"]),
+  }).safeParse({
+    requestId: formData.get("requestId"),
+    decision: formData.get("decision"),
+  });
+  if (!parsed.success) redirect("/match-buddy?error=request");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.rpc("respond_buddy_request", {
+    p_request_id: parsed.data.requestId,
+    p_decision: parsed.data.decision,
+  });
+  if (error) redirect("/match-buddy?error=request");
+  redirect(`/match-buddy?status=${parsed.data.decision === "accept" ? "request-accepted" : "request-closed"}`);
+}
+
+export async function sendBuddyMessage(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const parsed = z.object({
+    requestId: z.string().uuid(),
+    body: z.string().trim().min(1).max(2000),
+  }).safeParse({
+    requestId: formData.get("requestId"),
+    body: formData.get("body"),
+  });
+  if (!parsed.success) redirect("/match-buddy?error=message");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.from("buddy_messages").insert({
+    request_id: parsed.data.requestId,
+    sender_id: user.id,
+    body: parsed.data.body,
+  });
+  if (error) redirect(`/match-buddy?conversation=${parsed.data.requestId}&error=message#chat`);
+  redirect(`/match-buddy?conversation=${parsed.data.requestId}&status=message-sent#chat`);
+}
+
+export async function endBuddyConversation(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const requestId = z.string().uuid().safeParse(formData.get("requestId"));
+  if (!requestId.success) redirect("/match-buddy?error=request");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.rpc("end_buddy_conversation", { p_request_id: requestId.data });
+  if (error) redirect("/match-buddy?error=request");
+  redirect("/match-buddy?status=conversation-ended");
+}
+
+export async function blockBuddy(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const requestId = z.string().uuid().safeParse(formData.get("requestId"));
+  if (!requestId.success) redirect("/match-buddy?error=request");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.rpc("block_buddy", { p_request_id: requestId.data });
+  if (error) redirect("/match-buddy?error=block");
+  redirect("/match-buddy?status=buddy-blocked");
+}
+
+export async function reportBuddyMessage(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/match-buddy?error=setup");
+  const parsed = z.object({
+    messageId: z.string().uuid(),
+    reason: z.enum(BUDDY_REPORT_REASONS),
+    details: z.string().trim().max(500).optional(),
+  }).safeParse({
+    messageId: formData.get("messageId"),
+    reason: formData.get("reason"),
+    details: formData.get("details"),
+  });
+  if (!parsed.success) redirect("/match-buddy?error=report");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?next=%2Fmatch-buddy");
+  const { error } = await supabase.rpc("report_buddy_message", {
+    p_message_id: parsed.data.messageId,
+    p_reason: parsed.data.reason,
+    p_details: parsed.data.details || null,
+  });
+  if (error) redirect("/match-buddy?error=report");
+  redirect("/match-buddy?status=buddy-reported");
+}
+
+export async function reviewBuddyReport(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/admin?error=setup");
+  const parsed = z.object({
+    reportId: z.string().uuid(),
+    decision: z.enum(["dismiss", "restrict"]),
+  }).safeParse({
+    reportId: formData.get("reportId"),
+    decision: formData.get("decision"),
+  });
+  if (!parsed.success) redirect("/admin?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.rpc("review_buddy_report", {
+    p_report_id: parsed.data.reportId,
+    p_decision: parsed.data.decision,
+  });
+  if (error) redirect("/admin?error=review");
+  redirect("/admin?reviewed=1");
 }
 
 async function updatePassword(formData: FormData) {

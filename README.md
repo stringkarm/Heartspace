@@ -10,8 +10,9 @@ Use Node.js 20.9 or later and npm.
 2. Copy `.env.example` to `.env.local`.
 3. Create a Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Run `supabase/migrations/202612050001_heartspace_core.sql` in the Supabase SQL editor.
-5. In Supabase Auth, configure the site URL and add `http://localhost:3000/auth/reset` to allowed redirect URLs.
-6. Start the app with `npm run dev`.
+5. Run `supabase/migrations/202612050002_match_buddy.sql` in the same SQL editor after the core migration.
+6. In Supabase Auth, configure the site URL and add `http://localhost:3000/auth/reset` to allowed redirect URLs.
+7. Start the app with `npm run dev`.
 
 The app intentionally does not include seeded user stories or simulated AI output. Without Supabase, account-backed experiences show a setup notice. The AI companion requires a server-side provider key; the local template defaults to the OpenAI-compatible `gpt-4o-mini` model.
 
@@ -48,6 +49,8 @@ values ('AUTH_USER_UUID', 'admin', true);
 
 New community posts and replies remain pending until an active moderator reviews them. Reports and pending content appear in the moderation dashboard; moderator decisions are recorded in `moderation_logs`. Do not grant moderator access to routine journal or AI-conversation data.
 
+Match Buddy requires the second migration above. It is an opt-in, adult-only feature using generated aliases and selected interests. Users must accept a request before messaging. Buddy chats are stored in Supabase and are not end-to-end encrypted; only messages attached to open reports are available to moderators. Restricting a reported profile hides it from discovery and ends its open requests/chats. Do not promise continuous monitoring or professional support.
+
 ## Checks
 
 - `npm run typecheck`
@@ -55,6 +58,8 @@ New community posts and replies remain pending until an active moderator reviews
 - `npm run build`
 
 The Supabase migration must be applied before exercising authenticated data features. Keep the Supabase service-role key and AI key in server-side environment configuration.
+
+For an existing Heartspace Supabase project where the core migration is already applied, apply only `supabase/migrations/202612050002_match_buddy.sql` to add Match Buddy. Do not rerun the core migration.
 
 ## Deployment readiness
 

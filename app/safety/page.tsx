@@ -16,6 +16,8 @@ export default function SafetyPage() {
         <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-muted">
           <li>The AI can be wrong. It cannot diagnose, provide professional treatment, or know what another person is thinking.</li>
           <li>You do not need to share identifying details. Anonymous posting does not prevent recognition from details in your story.</li>
+          <li>Match Buddy is for adults 18 and older and is peer conversation, not therapy or crisis support. Don’t share your full name, address, workplace, school, or contact details.</li>
+          <li>Buddy chats are stored and are not end-to-end encrypted. You can report an individual message, block a buddy, or end the conversation. Only messages attached to open reports are shown to moderators for review.</li>
           <li>If something in the community feels unsafe, do not engage. Report the content and contact a trusted person if you need support.</li>
           <li>AI moderation can miss harmful content. Community reports may need review by a human moderator.</li>
         </ul>

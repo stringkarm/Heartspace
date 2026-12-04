@@ -1,6 +1,7 @@
 const authDestinations = [
   "/community",
   "/companion",
+  "/match-buddy",
   "/journal",
   "/check-in",
   "/settings",

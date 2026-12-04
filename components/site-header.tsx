@@ -5,6 +5,7 @@ import { signOut } from "@/app/actions";
 
 const links = [
   { href: "/companion", label: "Companion" },
+  { href: "/match-buddy", label: "Match Buddy" },
   { href: "/community", label: "Community" },
   { href: "/journal", label: "Journal" },
   { href: "/check-in", label: "Check-in" },
@@ -27,7 +28,7 @@ export async function SiteHeader() {
           </span>
           <span className="font-serif text-[1.4rem] tracking-[-0.04em]">heartspace</span>
         </Link>
-        <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -52,7 +53,7 @@ export async function SiteHeader() {
               Get started
             </Link>
           )}
-          <details className="relative md:hidden">
+          <details className="relative lg:hidden">
             <summary aria-label="Open navigation menu" className="focus-ring grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full hover:bg-white">
               <Menu size={20} />
             </summary>

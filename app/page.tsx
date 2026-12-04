@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BookHeart, MessageCircleHeart, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, BookHeart, MessageCircleHeart, Sparkles, Users } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 type Highlight = {
@@ -12,6 +12,7 @@ type Highlight = {
 
 const doors = [
   { icon: MessageCircleHeart, title: "I’m not okay", copy: "You can start with one sentence.", href: "/companion?mode=listen" },
+  { icon: Users, title: "I want a buddy", copy: "Meet someone anonymously over a shared interest.", href: "/match-buddy" },
   { icon: BookHeart, title: "I have a lot to say", copy: "Let the words out, just for you.", href: "/journal" },
   { icon: Sparkles, title: "I need some clarity", copy: "Make room to untangle a thought.", href: "/companion?mode=understand" },
   { icon: ArrowDown, title: "I just want to read", copy: "Find a little understanding in others.", href: "/community" },
@@ -75,14 +76,14 @@ export default async function HomePage() {
             </div>
             <p className="max-w-xs text-sm leading-6 text-muted">Take what feels helpful. Leave the rest for another day.</p>
           </div>
-          <div className="grid border-l border-t border-[#e1d6ce] sm:grid-cols-2 lg:grid-cols-4">
-            {doors.map(({ icon: Icon, title, copy, href }, i) => (
+          <div className="grid border-l border-t border-[#e1d6ce] sm:grid-cols-2 lg:grid-cols-5">
+            {doors.map(({ icon: Icon, title, copy, href }) => (
               <Link key={title} href={href} className="focus-ring group border-b border-r border-[#e1d6ce] bg-cream p-6 transition-colors hover:bg-white sm:p-7">
                 <span className="mb-8 grid h-10 w-10 place-items-center rounded-full bg-[#f0e2df] text-rose"><Icon size={18} /></span>
                 <span className="block font-serif text-xl">{title}</span>
                 <span className="mt-2 block text-sm leading-6 text-muted">{copy}</span>
                 <span className="mt-6 block text-rose transition-transform group-hover:translate-x-1" aria-hidden="true">↗</span>
-                <span className="sr-only">Go to {["the AI companion", "your private journal", "the AI companion", "the community"][i]}</span>
+                <span className="sr-only">Explore {title}</span>
               </Link>
             ))}
           </div>
@@ -96,7 +97,7 @@ export default async function HomePage() {
             A little more room to be human.
           </h2>
           <p className="mt-5 max-w-lg text-base leading-7 text-muted">
-            Heartspace brings a thoughtful AI companion, a private journal, and a community of anonymous stories together in one gentle place.
+            Heartspace brings a thoughtful AI companion, a private journal, anonymous stories, and opt-in peer connections together in one gentle place.
           </p>
         </div>
         <div className="grid gap-0 border-y border-[#e5d9d1]">
