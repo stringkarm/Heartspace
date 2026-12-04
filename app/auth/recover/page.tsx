@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { getAuthCallbackUrl } from "@/lib/auth-destination";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -10,7 +11,7 @@ async function requestPasswordReset(formData: FormData) {
   if (!isSupabaseConfigured()) redirect("/auth/recover?error=setup");
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=%2Fauth%2Freset`,
+    redirectTo: getAuthCallbackUrl("/auth/reset"),
   });
   if (error) redirect("/auth/recover?error=send");
   redirect("/auth/recover?sent=1");

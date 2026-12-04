@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getSafeAuthDestination } from "@/lib/auth-destination";
+import { getAuthCallbackUrl, getSafeAuthDestination } from "@/lib/auth-destination";
 import { BUDDY_INTERESTS, BUDDY_REPORT_REASONS } from "@/lib/match-buddy";
 
 const emailSchema = z.string().email().max(254);
@@ -44,7 +44,7 @@ export async function signUp(formData: FormData) {
     email: email.data,
     password: password.data,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: getAuthCallbackUrl(next),
     },
   });
   if (error) redirect(`/auth?error=signup&next=${encodeURIComponent(next)}`);

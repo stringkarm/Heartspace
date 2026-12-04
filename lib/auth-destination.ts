@@ -13,3 +13,12 @@ export function getSafeAuthDestination(value: unknown) {
     ? value
     : "/community";
 }
+
+export function getAuthCallbackUrl(destination: unknown) {
+  const callbackUrl = new URL(
+    "/auth/confirm",
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  );
+  callbackUrl.searchParams.set("next", getSafeAuthDestination(destination));
+  return callbackUrl.toString();
+}

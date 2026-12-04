@@ -28,6 +28,8 @@ The app intentionally does not include seeded user stories or simulated AI outpu
    - Keep `http://localhost:3000/auth/confirm` and `http://localhost:3000/auth/reset` for local testing.
 4. If you connect a custom domain later, update `NEXT_PUBLIC_SITE_URL`, the Supabase Site URL, and the allowed redirect URLs, then redeploy.
 
+The confirmation callback accepts both Supabase’s default PKCE `code` redirect and `token_hash` email-template links. Make sure the callback URL for the origin where the app is running is listed in Supabase’s allowed Redirect URLs.
+
 The Supabase publishable key is intended for browser use with RLS enabled. Never add a secret/service-role key to a `NEXT_PUBLIC_` variable. For reliable production email confirmations, configure an SMTP provider in Supabase Auth.
 
 The local Ollama model is only reachable from the computer running it. A deployed Vercel app cannot use `http://localhost:11434`; production AI requires a hosted inference provider or a separately hosted model endpoint. You can deploy account and community features without AI, but the companion will show that AI setup is needed until a reachable provider is configured.
