@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+async function requestPasswordReset(formData: FormData) {
+  "use server";
+  const email = z.string().email().max(254).safeParse(formData.get("email"));
+  if (!email.success) redirect("/auth/recover?error=invalid");
+  if (!isSupabaseConfigured()) redirect("/auth/recover?error=setup");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=%2Fauth%2Freset`,
+  });
+  if (error) redirect("/auth/recover?error=send");
+  redirect("/auth/recover?sent=1");
+}
+
+export default async function RecoverPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; sent?: string }>;
+}) {
+  const params = await searchParams;
+  return (
+    <div className="page-shell max-w-xl py-20">
+      <p className="eyebrow">Account access</p>
+      <h1 className="mt-3 font-serif text-4xl">A way back in.</h1>
+      <p className="mt-4 text-sm leading-6 text-muted">Enter your account email and we’ll send a password reset link if it’s registered.</p>
+      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">We couldn’t send that request. Check the email and try again.</p>}
+      {params.sent && <p role="status" className="mt-5 border border-[#d9d4c8] bg-white p-4 text-sm">If an account exists for that address, a reset link is on its way.</p>}
+      {isSupabaseConfigured() ? (
+        <form action={requestPasswordReset} className="mt-7 grid gap-4">
+          <label className="grid gap-1.5 text-sm">Email<input className="border border-[#ded2ca] bg-white px-3 py-2.5" type="email" name="email" required maxLength={254} /></label>
+          <button className="w-fit rounded-full bg-rose px-5 py-3 text-sm text-white">Send reset link</button>
+        </form>
+      ) : <p className="mt-7 border border-[#e8dcd4] bg-white p-4 text-sm">Password recovery is unavailable until Supabase is configured.</p>}
+      <Link href="/auth" className="soft-link mt-6 inline-block text-sm">Back to sign in</Link>
+    </div>
+  );
+}

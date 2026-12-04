@@ -1,0 +1,350 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const emailSchema = z.string().email().max(254);
+const passwordSchema = z.string().min(8).max(128);
+
+function authUnavailable() {
+  if (!isSupabaseConfigured()) redirect("/auth?error=setup");
+}
+
+export async function signIn(formData: FormData) {
+  authUnavailable();
+  const email = emailSchema.safeParse(formData.get("email"));
+  const password = passwordSchema.safeParse(formData.get("password"));
+  if (!email.success || !password.success) redirect("/auth?error=invalid");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.data,
+    password: password.data,
+  });
+  if (error) redirect("/auth?error=credentials");
+  redirect("/community");
+}
+
+export async function signUp(formData: FormData) {
+  authUnavailable();
+  const email = emailSchema.safeParse(formData.get("email"));
+  const password = passwordSchema.safeParse(formData.get("password"));
+  if (!email.success || !password.success) redirect("/auth?error=invalid");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email: email.data,
+    password: password.data,
+    options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/confirm?next=%2Fcommunity`,
+    },
+  });
+  if (error) redirect("/auth?error=signup");
+  redirect("/auth?created=1");
+}
+
+export async function signOut() {
+  authUnavailable();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut();
+  if (error) redirect("/auth?error=signout");
+  redirect("/");
+}
+
+export async function deleteAccount(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/settings?error=setup");
+  if (formData.get("confirmation") !== "delete my account") {
+    redirect("/settings?error=confirm");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    redirect("/settings?error=delete-unavailable");
+  }
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) redirect("/settings?error=delete");
+  redirect("/auth?deleted=1");
+}
+
+const postSchema = z.object({
+  body: z.string().trim().min(1).max(3000),
+  category: z.enum(["Heartbreak", "Relationships", "Unspoken Feelings", "Self-Doubt", "Loneliness", "Moving Forward", "Life & Personal Struggles"]),
+  contentWarning: z.string().trim().max(80).optional(),
+});
+
+export async function createPost(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const parsed = postSchema.safeParse({
+    body: formData.get("body"),
+    category: formData.get("category"),
+    contentWarning: formData.get("contentWarning") || undefined,
+  });
+  if (!parsed.success) redirect("/community?error=invalid");
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { data: withinLimit, error: limitError } = await supabase.rpc("consume_community_action", { p_action: "post" });
+  if (limitError) redirect("/community?error=publish");
+  if (!withinLimit) redirect("/community?error=rate");
+
+  const { error } = await supabase.from("community_posts").insert({
+    author_id: user.id,
+    body: parsed.data.body,
+    category: parsed.data.category,
+    content_warning: parsed.data.contentWarning ?? null,
+  });
+  if (error) redirect("/community?error=publish");
+  redirect("/community?posted=1");
+}
+
+const journalSchema = z.object({
+  title: z.string().trim().max(120).optional(),
+  body: z.string().trim().min(1).max(20000),
+  tags: z.string().trim().max(160).optional(),
+});
+
+export async function createJournalEntry(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/journal?error=setup");
+  const parsed = journalSchema.safeParse({
+    title: formData.get("title"),
+    body: formData.get("body"),
+    tags: formData.get("tags"),
+  });
+  if (!parsed.success) redirect("/journal?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const tags = parsed.data.tags
+    ? parsed.data.tags.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const { error } = await supabase.from("journal_entries").insert({
+    user_id: user.id,
+    title: parsed.data.title || null,
+    body: parsed.data.body,
+    tags,
+  });
+  if (error) redirect("/journal?error=save");
+  redirect("/journal?saved=1");
+}
+
+export async function updateJournalEntry(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/journal?error=setup");
+  const id = entryIdSchema.safeParse(formData.get("id"));
+  const parsed = journalSchema.safeParse({
+    title: formData.get("title"),
+    body: formData.get("body"),
+    tags: formData.get("tags"),
+  });
+  if (!id.success || !parsed.success) redirect("/journal?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const tags = parsed.data.tags
+    ? parsed.data.tags.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const { error } = await supabase.from("journal_entries")
+    .update({ title: parsed.data.title || null, body: parsed.data.body, tags, updated_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("user_id", user.id);
+  if (error) redirect("/journal?error=save");
+  redirect("/journal?updated=1");
+}
+
+const entryIdSchema = z.string().uuid();
+const postIdSchema = z.string().uuid();
+
+export async function deleteJournalEntry(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/journal?error=setup");
+  const id = entryIdSchema.safeParse(formData.get("id"));
+  if (!id.success) redirect("/journal?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase
+    .from("journal_entries")
+    .delete()
+    .eq("id", id.data)
+    .eq("user_id", user.id);
+  if (error) redirect("/journal?error=delete");
+  redirect("/journal?deleted=1");
+}
+
+export async function deleteCommunityPost(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const id = postIdSchema.safeParse(formData.get("postId"));
+  if (!id.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.from("community_posts").delete().eq("id", id.data);
+  if (error) redirect("/community?error=delete");
+  redirect("/community?deleted=1");
+}
+
+const moodSchema = z.object({
+  mood: z.enum(["Happy", "Calm", "Sad", "Lonely", "Overwhelmed", "Anxious", "Frustrated", "Confused", "Hopeful", "Exhausted"]),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export async function createCheckIn(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/check-in?error=setup");
+  const parsed = moodSchema.safeParse({
+    mood: formData.get("mood"),
+    note: formData.get("note"),
+  });
+  if (!parsed.success) redirect("/check-in?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.from("mood_check_ins").insert({
+    user_id: user.id,
+    mood: parsed.data.mood,
+    note: parsed.data.note || null,
+  });
+  if (error) redirect("/check-in?error=save");
+  redirect("/check-in?saved=1");
+}
+
+export async function reviewReport(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/admin?error=setup");
+  const reportId = entryIdSchema.safeParse(formData.get("reportId"));
+  const decision = z.enum(["dismiss", "remove"]).safeParse(formData.get("decision"));
+  if (!reportId.success || !decision.success) redirect("/admin?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { data: admin } = await supabase.from("admin_users")
+    .select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle();
+  if (!admin) redirect("/");
+
+  const { error } = await supabase.rpc("review_community_report", {
+    p_report_id: reportId.data,
+    p_decision: decision.data,
+  });
+  if (error) redirect("/admin?error=review");
+  redirect("/admin?reviewed=1");
+}
+
+const commentSchema = z.object({
+  postId: postIdSchema,
+  body: z.string().trim().min(1).max(1500),
+});
+
+export async function createComment(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const parsed = commentSchema.safeParse({
+    postId: formData.get("postId"),
+    body: formData.get("body"),
+  });
+  if (!parsed.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { data: withinLimit, error: limitError } = await supabase.rpc("consume_community_action", { p_action: "comment" });
+  if (limitError) redirect("/community?error=comment");
+  if (!withinLimit) redirect("/community?error=rate");
+  const { error } = await supabase.from("community_comments").insert({
+    post_id: parsed.data.postId,
+    author_id: user.id,
+    body: parsed.data.body,
+  });
+  if (error) redirect("/community?error=comment");
+  redirect(`/community?commented=1#post-${parsed.data.postId}`);
+}
+
+const reactionSchema = z.object({
+  postId: postIdSchema,
+  reaction: z.enum(["I understand", "Sending warmth", "You are not alone", "I relate", "Thank you for sharing"]),
+});
+
+export async function togglePostReaction(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const parsed = reactionSchema.safeParse({
+    postId: formData.get("postId"),
+    reaction: formData.get("reaction"),
+  });
+  if (!parsed.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.rpc("toggle_post_reaction", {
+    p_post_id: parsed.data.postId,
+    p_reaction: parsed.data.reaction,
+  });
+  if (error) redirect("/community?error=reaction");
+  redirect(`/community#post-${parsed.data.postId}`);
+}
+
+export async function togglePostBookmark(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const postId = postIdSchema.safeParse(formData.get("postId"));
+  if (!postId.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.rpc("toggle_post_bookmark", { p_post_id: postId.data });
+  if (error) redirect("/community?error=bookmark");
+  redirect(`/community#post-${postId.data}`);
+}
+
+const reportSchema = z.object({
+  targetId: postIdSchema,
+  targetType: z.enum(["post", "comment"]),
+  reason: z.enum(["Harassment or bullying", "Threat or violence", "Personal information", "Harmful advice", "Spam", "Other"]),
+});
+
+export async function reportContent(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const parsed = reportSchema.safeParse({
+    targetId: formData.get("targetId"),
+    targetType: formData.get("targetType"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { data: withinLimit, error: limitError } = await supabase.rpc("consume_community_action", { p_action: "report" });
+  if (limitError) redirect("/community?error=report");
+  if (!withinLimit) redirect("/community?error=rate");
+  const { error } = await supabase.from("reports").insert({
+    reported_by: user.id,
+    target_type: parsed.data.targetType,
+    target_id: parsed.data.targetId,
+    reason: parsed.data.reason,
+  });
+  if (error) redirect("/community?error=report");
+  redirect(`/community?reported=1#post-${parsed.data.targetId}`);
+}
+
+export async function blockPostAuthor(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/community?error=setup");
+  const postId = postIdSchema.safeParse(formData.get("postId"));
+  if (!postId.success) redirect("/community?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { error } = await supabase.rpc("block_post_author", { p_post_id: postId.data });
+  if (error) redirect("/community?error=block");
+  redirect("/community?blocked=1");
+}
+
+async function updatePassword(formData: FormData) {
+  "use server";
+  const password = passwordSchema.safeParse(formData.get("password"));
+  if (!password.success) redirect("/auth/reset?error=invalid");
+  if (!isSupabaseConfigured()) redirect("/auth/reset?error=setup");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?error=credentials");
+  const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error) redirect("/auth/reset?error=update");
+  redirect("/auth?updated=1");
+}
+
+export { updatePassword };
