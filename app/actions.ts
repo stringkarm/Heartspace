@@ -229,6 +229,33 @@ export async function reviewReport(formData: FormData) {
   redirect("/admin?reviewed=1");
 }
 
+export async function reviewPendingContent(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/admin?error=setup");
+  const parsed = z.object({
+    targetId: postIdSchema,
+    targetType: z.enum(["post", "comment"]),
+    decision: z.enum(["approve", "remove"]),
+  }).safeParse({
+    targetId: formData.get("targetId"),
+    targetType: formData.get("targetType"),
+    decision: formData.get("decision"),
+  });
+  if (!parsed.success) redirect("/admin?error=invalid");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+  const { data: admin } = await supabase.from("admin_users")
+    .select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle();
+  if (!admin) redirect("/");
+  const { error } = await supabase.rpc("moderate_content", {
+    p_content_type: parsed.data.targetType,
+    p_content_id: parsed.data.targetId,
+    p_status: parsed.data.decision === "approve" ? "published" : "removed",
+  });
+  if (error) redirect("/admin?error=review");
+  redirect("/admin?reviewed=1");
+}
+
 const commentSchema = z.object({
   postId: postIdSchema,
   body: z.string().trim().min(1).max(1500),

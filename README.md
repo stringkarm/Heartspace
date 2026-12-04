@@ -29,7 +29,7 @@ insert into public.admin_users (user_id, role, active)
 values ('AUTH_USER_UUID', 'admin', true);
 ```
 
-Moderation actions are restricted to active accounts in `admin_users` and are recorded in `moderation_logs`. Do not grant moderator access to routine journal or AI-conversation data.
+New community posts and replies remain pending until an active moderator reviews them. Reports and pending content appear in the moderation dashboard; moderator decisions are recorded in `moderation_logs`. Do not grant moderator access to routine journal or AI-conversation data.
 
 ## Checks
 

@@ -1,5 +1,3 @@
-create extension if not exists pgcrypto;
-
 create table public.user_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
@@ -22,12 +20,13 @@ create table public.community_posts (
   category text not null check (category in ('Heartbreak', 'Relationships', 'Unspoken Feelings', 'Self-Doubt', 'Loneliness', 'Moving Forward', 'Life & Personal Struggles')),
   body text not null check (char_length(body) between 1 and 3000),
   content_warning text check (content_warning is null or char_length(content_warning) <= 80),
-  status text not null default 'published' check (status in ('published', 'hidden', 'removed')),
+  status text not null default 'pending' check (status in ('pending', 'published', 'hidden', 'removed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index community_posts_public_recent on public.community_posts (created_at desc) where status = 'published';
 create index community_posts_author on public.community_posts (author_id, created_at desc);
+create index community_posts_review_queue on public.community_posts (created_at) where status = 'pending';
 
 create table public.community_comments (
   id uuid primary key default gen_random_uuid(),
@@ -36,13 +35,14 @@ create table public.community_comments (
   anonymous_name text not null,
   parent_id uuid,
   body text not null check (char_length(body) between 1 and 1500),
-  status text not null default 'published' check (status in ('published', 'hidden', 'removed')),
+  status text not null default 'pending' check (status in ('pending', 'published', 'hidden', 'removed')),
   created_at timestamptz not null default now(),
   unique (id, post_id),
   foreign key (parent_id, post_id)
     references public.community_comments(id, post_id) on delete cascade
 );
 create index community_comments_post on public.community_comments (post_id, created_at);
+create index community_comments_review_queue on public.community_comments (created_at) where status = 'pending';
 
 create table public.post_reactions (
   id uuid primary key default gen_random_uuid(),
@@ -323,7 +323,7 @@ begin
         then current_window else public.ai_request_limits.window_started_at end,
       request_count = case
         when public.ai_request_limits.window_started_at < current_window - interval '1 minute'
-        then 1 else public.ai_request_limits.request_count + 1 end
+        then 1 else least(public.ai_request_limits.request_count + 1, 9) end
   returning request_count <= 8 into allowed;
   return allowed;
 end;
@@ -544,11 +544,14 @@ begin
     raise exception 'Invalid status';
   end if;
   if p_content_type = 'post' then
-    update public.community_posts set status = p_status where id = p_content_id;
+    update public.community_posts set status = p_status where id = p_content_id and status = 'pending';
   elsif p_content_type = 'comment' then
-    update public.community_comments set status = p_status where id = p_content_id;
+    update public.community_comments set status = p_status where id = p_content_id and status = 'pending';
   else
     raise exception 'Invalid content type';
+  end if;
+  if not found then
+    raise exception 'Content is no longer awaiting review';
   end if;
   insert into public.moderation_logs (moderator_id, target_type, target_id, action)
   values ((select auth.uid()), p_content_type, p_content_id, p_status);
@@ -573,7 +576,7 @@ begin
   if current_user_id is null or not public.is_heartspace_admin() then
     raise exception 'Not authorized';
   end if;
-  if p_decision not in ('dismiss', 'remove') then
+  if p_decision is null or p_decision not in ('dismiss', 'remove') then
     raise exception 'Invalid decision';
   end if;
   select * into report_row

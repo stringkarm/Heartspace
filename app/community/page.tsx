@@ -93,7 +93,7 @@ export default async function CommunityPage({
       <div className="max-w-2xl">
         <p className="eyebrow">A community of real feelings</p>
         <h1 className="mt-3 font-serif text-4xl tracking-[-.045em] sm:text-5xl">You&apos;re not the only one.</h1>
-        <p className="mt-4 leading-7 text-muted">Read gently. Share only what feels right. Community posts use a pseudonym; anonymity can’t prevent someone from recognizing details you choose to share.</p>
+        <p className="mt-4 leading-7 text-muted">Read gently. Share only what feels right. Community posts use a pseudonym; anonymity can’t prevent someone from recognizing details you choose to share. New stories and replies are reviewed before they appear.</p>
       </div>
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-label="Community stories" className="order-2 lg:order-1">
@@ -110,7 +110,7 @@ export default async function CommunityPage({
             </select>
             <button className="border border-[#c9aaa5] px-4 py-2 text-sm hover:bg-white">Find stories</button>
           </form>
-          {params.commented && <p role="status" className="mb-4 text-sm text-[#476957]">Your reply has been shared anonymously.</p>}
+          {params.commented && <p role="status" className="mb-4 text-sm text-[#476957]">Your reply was submitted anonymously for moderator review.</p>}
           {params.reported && <p role="status" className="mb-4 text-sm text-[#476957]">Thank you. The report has been sent to moderators.</p>}
           {params.blocked && <p role="status" className="mb-4 text-sm text-[#476957]">You won’t see stories from that author again.</p>}
           {params.deleted && <p role="status" className="mb-4 text-sm text-[#476957]">Your post has been deleted.</p>}
@@ -121,7 +121,7 @@ export default async function CommunityPage({
           ) : posts.length === 0 ? (
             <div className="border border-[#e8dcd4] bg-white/70 p-7">
               <h3 className="font-serif text-xl">A quiet beginning.</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">There aren&apos;t any shared stories yet. If you feel ready, you can be the first.</p>
+              <p className="mt-2 text-sm leading-6 text-muted">There aren&apos;t any published stories yet. New stories are reviewed before they appear; you never have to be the first.</p>
             </div>
           ) : (
             <div className="divide-y divide-[#e5d9d1] border-y border-[#e5d9d1]">
@@ -219,7 +219,7 @@ export default async function CommunityPage({
             <h2 className="mt-2 font-serif text-2xl">Leave a little note.</h2>
             {signedIn && <Link href="/saved" className="soft-link mt-3 inline-block text-sm">Your saved stories</Link>}
             {params.error && <p role="alert" className="mt-3 text-sm text-[#8f3e43]">{errorMessages[params.error] ?? "We couldn’t publish that post."}</p>}
-            {params.posted && <p role="status" className="mt-3 text-sm text-[#476957]">Your post is published anonymously.</p>}
+            {params.posted && <p role="status" className="mt-3 text-sm text-[#476957]">Your post was submitted anonymously and will appear after moderator review.</p>}
             {!isSupabaseConfigured() ? <p className="mt-3 text-sm leading-6 text-muted">Posting will be available when community services are configured.</p> : signedIn ? (
               <form action={createPost} className="mt-5 grid gap-4">
                 <label className="grid gap-1.5 text-sm">Your story<textarea name="body" rows={6} maxLength={3000} required placeholder="Write what feels true for you…" className="resize-y border border-[#ded2ca] bg-cream px-3 py-2.5 text-sm leading-6 placeholder:text-[#9b918c]" /></label>

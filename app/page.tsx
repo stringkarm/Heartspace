@@ -1,5 +1,14 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, BookHeart, MessageCircleHeart, Sparkles } from "lucide-react";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+
+type Highlight = {
+  id: string;
+  body: string;
+  category: string;
+  content_warning: string | null;
+  anonymous_name: string;
+};
 
 const doors = [
   { icon: MessageCircleHeart, title: "I’m not okay", copy: "You can start with one sentence.", href: "/companion?mode=listen" },
@@ -8,7 +17,19 @@ const doors = [
   { icon: ArrowDown, title: "I just want to read", copy: "Find a little understanding in others.", href: "/community" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let highlights: Highlight[] = [];
+  let highlightError = false;
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("community_posts")
+      .select("id, body, category, content_warning, anonymous_name")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(2);
+    if (error) highlightError = true;
+    if (data) highlights = data as Highlight[];
+  }
   return (
     <>
       <section className="page-shell grid min-h-[620px] items-center gap-12 py-16 md:grid-cols-[1.1fr_.9fr] md:py-20">
@@ -90,6 +111,43 @@ export default function HomePage() {
               <ArrowRight size={16} className="mt-1 text-rose" />
             </Link>
           ))}
+        </div>
+      </section>
+
+      <section className="border-y border-[#e9e1d9] bg-[#f5f0e9]">
+        <div className="page-shell grid gap-12 py-16 md:grid-cols-2 md:py-20">
+          <div>
+            <p className="eyebrow">From the community</p>
+            <h2 className="mt-3 font-serif text-3xl tracking-[-.04em]">Words shared with care.</h2>
+            {highlightError ? (
+              <p role="alert" className="mt-4 text-sm leading-6 text-muted">Community highlights couldn’t be loaded right now. You can still visit the <Link className="soft-link" href="/community">community</Link>.</p>
+            ) : highlights.length === 0 ? (
+              <p className="mt-4 text-sm leading-6 text-muted">When stories are shared, you&apos;ll find a few here. There&apos;s no pressure to write one yourself.</p>
+            ) : (
+              <div className="mt-5 divide-y divide-[#e1d6ce] border-y border-[#e1d6ce]">
+                {highlights.map((post) => (
+                  <article key={post.id} className="py-4">
+                    <p className="text-xs text-muted">{post.anonymous_name} · {post.category}</p>
+                    {post.content_warning ? (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-xs text-mauve">Content note: {post.content_warning} · reveal story</summary>
+                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{post.body}</p>
+                      </details>
+                    ) : <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-6">{post.body}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+            <Link href="/community" className="soft-link mt-5 inline-block text-sm">Explore anonymous stories</Link>
+          </div>
+          <div className="flex flex-col justify-between border-l border-[#dfd3cb] pl-7 md:pl-10">
+            <div>
+              <p className="eyebrow">A Little Reminder</p>
+              <h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.04em]">What have you been carrying silently?</h2>
+              <p className="mt-4 max-w-md text-sm leading-6 text-muted">No need to solve it. Sometimes it helps to give a thought a little room.</p>
+            </div>
+            <Link href="/reflection" className="focus-ring mt-7 inline-flex w-fit items-center gap-2 rounded-full border border-[#c9aaa5] px-5 py-3 text-sm hover:bg-white/70">Sit with a prompt <ArrowRight size={15} /></Link>
+          </div>
         </div>
       </section>
 
