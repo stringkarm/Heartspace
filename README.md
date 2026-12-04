@@ -15,6 +15,22 @@ Use Node.js 20.9 or later and npm.
 
 The app intentionally does not include seeded user stories or simulated AI output. Without Supabase, account-backed experiences show a setup notice. The AI companion requires a server-side provider key; the local template defaults to the OpenAI-compatible `gpt-4o-mini` model.
 
+## Publish for other users
+
+`localhost:3000` is only for development on your own computer. To let other people visit and create accounts, deploy the Next.js app (Vercel is the simplest option):
+
+1. Push the project to a GitHub repository and import it into Vercel.
+2. In Vercel project settings, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL`. Set the site URL to your production origin, such as `https://your-app.vercel.app`, then deploy.
+3. In Supabase Dashboard → Authentication → URL Configuration, set **Site URL** to that same production origin. Add these **Redirect URLs** (replace the example hostname):
+   - `https://your-app.vercel.app/auth/confirm`
+   - `https://your-app.vercel.app/auth/reset`
+   - Keep `http://localhost:3000/auth/confirm` and `http://localhost:3000/auth/reset` for local testing.
+4. If you connect a custom domain later, update `NEXT_PUBLIC_SITE_URL`, the Supabase Site URL, and the allowed redirect URLs, then redeploy.
+
+The Supabase publishable key is intended for browser use with RLS enabled. Never add a secret/service-role key to a `NEXT_PUBLIC_` variable. For reliable production email confirmations, configure an SMTP provider in Supabase Auth.
+
+The local Ollama model is only reachable from the computer running it. A deployed Vercel app cannot use `http://localhost:11434`; production AI requires a hosted inference provider or a separately hosted model endpoint. You can deploy account and community features without AI, but the companion will show that AI setup is needed until a reachable provider is configured.
+
 ## Optional integrations
 
 - **AI companion:** Set `AI_API_KEY` and `AI_MODEL`. `AI_BASE_URL` defaults to OpenAI’s API and can be changed for another OpenAI-compatible provider. These values are server-only; never use a `NEXT_PUBLIC_` prefix. Configure provider data-retention settings before processing real user conversations.
