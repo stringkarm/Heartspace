@@ -10,6 +10,7 @@ const errorMessages: Record<string, string> = {
   signout: "We couldn’t sign you out. Please try again.",
   setup: "Account access is not configured yet.",
   verify: "That confirmation link is invalid or has expired. Request a new one and try again.",
+  delete: "We couldn’t delete your account. Please contact support if the problem continues.",
 };
 
 export default async function AuthPage({

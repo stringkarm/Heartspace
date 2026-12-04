@@ -36,12 +36,11 @@ type Post = {
 type Comment = { id: string; post_id: string; body: string; anonymous_name: string; created_at: string };
 const reactions = ["I understand", "Sending warmth", "You are not alone", "I relate", "Thank you for sharing"];
 const reportReasons = ["Harassment or bullying", "Threat or violence", "Personal information", "Harmful advice", "Spam", "Other"];
-type Reaction = { post_id: string; reaction: string };
 
 export default async function CommunityPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; posted?: string; commented?: string; reported?: string; blocked?: string; deleted?: string; q?: string; topic?: string }>;
+  searchParams: Promise<{ error?: string; posted?: string; commented?: string; reported?: string; blocked?: string; deleted?: string; reacted?: string; q?: string; topic?: string }>;
 }) {
   const params = await searchParams;
   let posts: Post[] = [];
@@ -49,7 +48,6 @@ export default async function CommunityPage({
   let signedIn = false;
   let myPostIds = new Set<string>();
   let bookmarkedIds = new Set<string>();
-  let reactionCounts = new Map<string, number>();
   let loadError = false;
   const search = params.q?.trim().slice(0, 100) ?? "";
   const topic = categories.includes(params.topic ?? "") ? params.topic : "";
@@ -79,18 +77,6 @@ export default async function CommunityPage({
         .limit(150);
       if (commentData) comments = commentData as Comment[];
       if (commentError) loadError = true;
-      const { data: reactionData, error: reactionError } = await supabase.from("post_reactions")
-        .select("post_id, reaction")
-        .in("post_id", posts.map((post) => post.id))
-        .limit(1000);
-      if (reactionError) loadError = true;
-      if (reactionData) {
-        reactionCounts = (reactionData as Reaction[]).reduce((counts, reaction) => {
-          const key = `${reaction.post_id}:${reaction.reaction}`;
-          counts.set(key, (counts.get(key) ?? 0) + 1);
-          return counts;
-        }, new Map<string, number>());
-      }
     }
     if (user && posts.length) {
       const [{ data: ownPosts, error: ownPostsError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
@@ -128,6 +114,7 @@ export default async function CommunityPage({
           {params.reported && <p role="status" className="mb-4 text-sm text-[#476957]">Thank you. The report has been sent to moderators.</p>}
           {params.blocked && <p role="status" className="mb-4 text-sm text-[#476957]">You won’t see stories from that author again.</p>}
           {params.deleted && <p role="status" className="mb-4 text-sm text-[#476957]">Your post has been deleted.</p>}
+          {params.reacted && <p role="status" className="mb-4 text-sm text-[#476957]">Your supportive reaction was updated.</p>}
           {params.error && <p role="alert" className="mb-4 text-sm text-[#8f3e43]">{errorMessages[params.error] ?? "That action couldn’t be completed."}</p>}
           {!isSupabaseConfigured() ? <SetupNotice feature="Community stories" /> : loadError ? (
             <p role="alert" className="border border-[#e6c6bf] bg-[#fbf1ed] p-5 text-sm">The community couldn’t be loaded just now. Please refresh and try again.</p>
@@ -157,11 +144,12 @@ export default async function CommunityPage({
                         <form key={reaction} action={togglePostReaction}>
                           <input type="hidden" name="postId" value={post.id} />
                           <input type="hidden" name="reaction" value={reaction} />
-                          <button className="border border-[#e4d8d0] px-2.5 py-1.5 text-xs text-mauve hover:bg-[#f3e9e5]">{reaction} <span aria-label={`${reactionCounts.get(`${post.id}:${reaction}`) ?? 0} reactions`}>{reactionCounts.get(`${post.id}:${reaction}`) ?? 0}</span></button>
+                          <button className="border border-[#e4d8d0] px-2.5 py-1.5 text-xs text-mauve hover:bg-[#f3e9e5]">{reaction}</button>
                         </form>
                       ))}
                       <form action={togglePostBookmark}>
                         <input type="hidden" name="postId" value={post.id} />
+                        <input type="hidden" name="returnTo" value="community" />
                         <button className="px-2 py-1.5 text-xs text-muted underline underline-offset-4">{bookmarkedIds.has(post.id) ? "Saved" : "Save"}</button>
                       </form>
                       {myPostIds.has(post.id) && <form action={deleteCommunityPost}><input type="hidden" name="postId" value={post.id} /><button className="px-2 py-1.5 text-xs text-muted underline underline-offset-4">Delete your post</button></form>}
@@ -229,6 +217,7 @@ export default async function CommunityPage({
           <div className="border border-[#e8dcd4] bg-white/80 p-6">
             <p className="eyebrow">When you&apos;re ready</p>
             <h2 className="mt-2 font-serif text-2xl">Leave a little note.</h2>
+            {signedIn && <Link href="/saved" className="soft-link mt-3 inline-block text-sm">Your saved stories</Link>}
             {params.error && <p role="alert" className="mt-3 text-sm text-[#8f3e43]">{errorMessages[params.error] ?? "We couldn’t publish that post."}</p>}
             {params.posted && <p role="status" className="mt-3 text-sm text-[#476957]">Your post is published anonymously.</p>}
             {!isSupabaseConfigured() ? <p className="mt-3 text-sm leading-6 text-muted">Posting will be available when community services are configured.</p> : signedIn ? (

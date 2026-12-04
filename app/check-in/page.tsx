@@ -13,7 +13,7 @@ export default async function CheckInPage({
 }) {
   const params = await searchParams;
   let history: CheckIn[] = [];
-  let configured = isSupabaseConfigured();
+  const configured = isSupabaseConfigured();
   let loadError = false;
   if (configured) {
     const supabase = await createClient();

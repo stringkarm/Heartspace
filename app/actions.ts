@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const emailSchema = z.string().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
+const entryIdSchema = z.string().uuid();
+const postIdSchema = z.string().uuid();
 
 function authUnavailable() {
   if (!isSupabaseConfigured()) redirect("/auth?error=setup");
@@ -155,9 +157,6 @@ export async function updateJournalEntry(formData: FormData) {
   redirect("/journal?updated=1");
 }
 
-const entryIdSchema = z.string().uuid();
-const postIdSchema = z.string().uuid();
-
 export async function deleteJournalEntry(formData: FormData) {
   if (!isSupabaseConfigured()) redirect("/journal?error=setup");
   const id = entryIdSchema.safeParse(formData.get("id"));
@@ -277,19 +276,25 @@ export async function togglePostReaction(formData: FormData) {
     p_reaction: parsed.data.reaction,
   });
   if (error) redirect("/community?error=reaction");
-  redirect(`/community#post-${parsed.data.postId}`);
+  redirect(`/community?reacted=1#post-${parsed.data.postId}`);
 }
 
 export async function togglePostBookmark(formData: FormData) {
   if (!isSupabaseConfigured()) redirect("/community?error=setup");
-  const postId = postIdSchema.safeParse(formData.get("postId"));
-  if (!postId.success) redirect("/community?error=invalid");
+  const parsed = z.object({
+    postId: postIdSchema,
+    returnTo: z.enum(["community", "saved"]).default("community"),
+  }).safeParse({
+    postId: formData.get("postId"),
+    returnTo: formData.get("returnTo") || "community",
+  });
+  if (!parsed.success) redirect("/community?error=invalid");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
-  const { error } = await supabase.rpc("toggle_post_bookmark", { p_post_id: postId.data });
+  const { error } = await supabase.rpc("toggle_post_bookmark", { p_post_id: parsed.data.postId });
   if (error) redirect("/community?error=bookmark");
-  redirect(`/community#post-${postId.data}`);
+  redirect(parsed.data.returnTo === "saved" ? "/saved?updated=1" : `/community#post-${parsed.data.postId}`);
 }
 
 const reportSchema = z.object({
