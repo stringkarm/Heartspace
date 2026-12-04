@@ -18,6 +18,7 @@ The app intentionally does not include seeded user stories or simulated AI outpu
 ## Optional integrations
 
 - **AI companion:** Set `AI_API_KEY` and `AI_MODEL`. `AI_BASE_URL` defaults to OpenAI’s API and can be changed for another OpenAI-compatible provider. These values are server-only; never use a `NEXT_PUBLIC_` prefix. Configure provider data-retention settings before processing real user conversations.
+- **Free local AI:** Install [Ollama](https://ollama.com/download), run `ollama pull gemma3:1b`, and set `AI_API_KEY=ollama-local`, `AI_BASE_URL=http://localhost:11434/v1`, and `AI_MODEL=gemma3:1b`. Ollama runs on this computer and does not require OpenAI credits; response speed and quality depend on your hardware.
 - **Account deletion:** Set `SUPABASE_SERVICE_ROLE_KEY` on the server only. Never prefix this key with `NEXT_PUBLIC_` or expose it to a browser.
 - **Crisis resources:** Set `NEXT_PUBLIC_CRISIS_RESOURCES_URL` only after verifying that it leads to appropriate, current resources for your users’ region. The app does not invent local phone numbers.
 - **Production auth links:** Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin and configure matching Supabase redirect URLs.
