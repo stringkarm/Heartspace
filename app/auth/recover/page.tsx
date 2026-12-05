@@ -4,9 +4,19 @@ import { getAuthCallbackUrl } from "@/lib/auth-destination";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+const recoveryErrorMessages: Record<string, string> = {
+  invalid: "Enter a valid email address and try again.",
+  setup: "Password recovery is not configured yet.",
+  "rate-limit": "Too many reset-email requests were made. Please wait before trying again, and check your inbox and spam folder.",
+  "email-provider": "Supabase has not authorized its email service to send to this address. Enable custom SMTP in Supabase Auth and verify the sender address/domain with your email provider.",
+  "email-disabled": "Email sign-in is disabled in Supabase Auth. The project owner needs to enable the email provider.",
+  "email-send": "The email provider could not send the reset message. Check the SMTP host, port, username, password/API key, and verified sender in Supabase Auth settings.",
+  send: "We couldn’t send that request. Check the email and try again.",
+};
+
 async function requestPasswordReset(formData: FormData) {
   "use server";
-  const email = z.string().email().max(254).safeParse(formData.get("email"));
+  const email = z.string().trim().email().max(254).safeParse(formData.get("email"));
   if (!email.success) redirect("/auth/recover?error=invalid");
   if (!isSupabaseConfigured()) redirect("/auth/recover?error=setup");
   const supabase = await createClient();
@@ -18,7 +28,16 @@ async function requestPasswordReset(formData: FormData) {
       status: error.status,
       code: error.code,
     });
-    redirect(`/auth/recover?error=${error.status === 429 ? "rate-limit" : "send"}`);
+    const recoveryError = error.status === 429 || error.code === "over_email_send_rate_limit"
+      ? "rate-limit"
+      : error.code === "email_address_not_authorized"
+        ? "email-provider"
+        : error.code === "email_provider_disabled"
+          ? "email-disabled"
+          : error.code === "unexpected_failure"
+            ? "email-send"
+            : "send";
+    redirect(`/auth/recover?error=${recoveryError}`);
   }
   redirect("/auth/recover?sent=1");
 }
@@ -34,7 +53,7 @@ export default async function RecoverPage({
       <p className="eyebrow">Account access</p>
       <h1 className="mt-3 font-serif text-4xl">A way back in.</h1>
       <p className="mt-4 text-sm leading-6 text-muted">Enter your account email and we’ll send a password reset link if it’s registered.</p>
-      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{params.error === "rate-limit" ? "Too many reset-email requests were made. Supabase is temporarily limiting email sends. Please wait before trying again, and check your inbox and spam folder." : params.error === "invalid" ? "Enter a valid email address and try again." : "We couldn’t send that request. Check the email and try again."}</p>}
+      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{recoveryErrorMessages[params.error] ?? "We couldn’t send that request. Check the email and try again."}</p>}
       {params.sent && <p role="status" className="mt-5 border border-[#d9d4c8] bg-white p-4 text-sm">If an account exists for that address, a reset link is on its way.</p>}
       {isSupabaseConfigured() ? (
         <form action={requestPasswordReset} className="mt-7 grid gap-4">
