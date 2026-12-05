@@ -83,6 +83,30 @@ export async function POST(request: Request) {
       }),
     });
     if (!response.ok) {
+      let providerError: { code?: string | number; status?: string; message?: string } | undefined;
+      try {
+        const errorBody: unknown = await response.json();
+        const parsedError = z.object({
+          error: z.object({
+            code: z.union([z.string(), z.number()]).optional(),
+            status: z.string().optional(),
+            message: z.string().optional(),
+          }),
+        }).safeParse(errorBody);
+        if (parsedError.success) providerError = parsedError.data.error;
+      } catch {
+        console.error("AI provider returned a non-JSON error response", {
+          status: response.status,
+          model,
+        });
+      }
+      console.error("AI provider request failed", {
+        status: response.status,
+        model,
+        providerCode: providerError?.code,
+        providerStatus: providerError?.status,
+        providerMessage: providerError?.message?.slice(0, 300),
+      });
       if (response.status === 401 || response.status === 403) {
         return NextResponse.json({ error: "The AI provider rejected its credentials. Check the server-side AI_API_KEY." }, { status: 502 });
       }
