@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
+import { setRecoveryOtpVerified } from "@/lib/auth-otp";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change"];
 
@@ -10,6 +11,14 @@ async function redirectAfterConfirmation(
   request: NextRequest,
   next: string,
 ) {
+  if (next === "/auth/reset") {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.redirect(new URL("/auth/recover?error=verify-required", request.url));
+    }
+    await setRecoveryOtpVerified(user.id);
+    return NextResponse.redirect(new URL("/auth/reset?verified=1", request.url));
+  }
   if (next !== "/auth") return NextResponse.redirect(new URL(next, request.url));
 
   const { error } = await supabase.auth.signOut({ scope: "local" });

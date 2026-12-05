@@ -4,11 +4,19 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthCallbackUrl, getSafeAuthDestination } from "@/lib/auth-destination";
+import { getSafeAuthDestination } from "@/lib/auth-destination";
+import {
+  clearPendingEmailOtp,
+  clearRecoveryOtpVerified,
+  getPendingEmailOtp,
+  hasRecoveryOtpVerified,
+  setPendingEmailOtp,
+} from "@/lib/auth-otp";
 import { BUDDY_INTERESTS, BUDDY_REPORT_REASONS } from "@/lib/match-buddy";
 
 const emailSchema = z.string().trim().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
+const emailOtpSchema = z.string().trim().regex(/^\d{6}$/);
 const entryIdSchema = z.string().uuid();
 const postIdSchema = z.string().uuid();
 
@@ -45,9 +53,6 @@ export async function signUp(formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email: email.data,
     password: password.data,
-    options: {
-      emailRedirectTo: getAuthCallbackUrl("/auth"),
-    },
   });
   if (error) {
     console.error("Supabase signup request failed", {
@@ -72,7 +77,46 @@ export async function signUp(formData: FormData) {
                   : "signup";
     redirect(`/auth?error=${signupError}&next=${encodeURIComponent(next)}`);
   }
-  redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
+  await setPendingEmailOtp("signup", email.data);
+  redirect(`/auth?otp=signup&next=${encodeURIComponent(next)}`);
+}
+
+export async function verifySignupOtp(formData: FormData) {
+  authUnavailable();
+  const next = getSafeAuthDestination(formData.get("next"));
+  const token = emailOtpSchema.safeParse(formData.get("token"));
+  const email = z.string().trim().email().max(254).safeParse(
+    await getPendingEmailOtp("signup"),
+  );
+  if (!token.success || !email.success) {
+    redirect(`/auth?otp=signup&error=otp-invalid&next=${encodeURIComponent(next)}`);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email: email.data,
+    token: token.data,
+    type: "signup",
+  });
+  if (error) {
+    console.error("Supabase signup OTP verification failed", {
+      status: error.status,
+      code: error.code,
+      message: error.message,
+    });
+    redirect(`/auth?otp=signup&error=otp-invalid&next=${encodeURIComponent(next)}`);
+  }
+
+  await clearPendingEmailOtp("signup");
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+  if (signOutError) {
+    console.error("Could not clear signup OTP session", {
+      status: signOutError.status,
+      code: signOutError.code,
+    });
+    redirect(`/auth?error=signout&next=${encodeURIComponent(next)}`);
+  }
+  redirect(`/auth?confirmed=1&next=${encodeURIComponent(next)}`);
 }
 
 export async function signOut() {
@@ -576,8 +620,18 @@ async function updatePassword(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth?error=credentials");
+  if (!(await hasRecoveryOtpVerified(user.id))) redirect("/auth/recover?error=verify-required");
   const { error } = await supabase.auth.updateUser({ password: password.data });
   if (error) redirect("/auth/reset?error=update");
+  await clearRecoveryOtpVerified();
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+  if (signOutError) {
+    console.error("Could not clear password recovery session", {
+      status: signOutError.status,
+      code: signOutError.code,
+    });
+    redirect("/auth/reset?error=signout");
+  }
   redirect("/auth?updated=1");
 }
 
