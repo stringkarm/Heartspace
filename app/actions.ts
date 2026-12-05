@@ -46,7 +46,7 @@ export async function signUp(formData: FormData) {
     email: email.data,
     password: password.data,
     options: {
-      emailRedirectTo: getAuthCallbackUrl(next),
+      emailRedirectTo: getAuthCallbackUrl("/auth"),
     },
   });
   if (error) {

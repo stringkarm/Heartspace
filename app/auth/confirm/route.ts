@@ -5,6 +5,24 @@ import { getSafeAuthDestination } from "@/lib/auth-destination";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change"];
 
+async function redirectAfterConfirmation(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  request: NextRequest,
+  next: string,
+) {
+  if (next !== "/auth") return NextResponse.redirect(new URL(next, request.url));
+
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    console.error("Could not clear signup confirmation session", {
+      status: error.status,
+      code: error.code,
+    });
+    return NextResponse.redirect(new URL("/auth?error=signout", request.url));
+  }
+  return NextResponse.redirect(new URL("/auth?confirmed=1", request.url));
+}
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const tokenHash = searchParams.get("token_hash");
@@ -19,7 +37,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return NextResponse.redirect(new URL("/auth?error=verify", request.url));
-    return NextResponse.redirect(new URL(next, request.url));
+    return redirectAfterConfirmation(supabase, request, next);
   }
   if (!tokenHash || !type || !otpTypes.includes(type as EmailOtpType)) {
     return NextResponse.redirect(new URL("/auth?error=verify", request.url));
@@ -29,5 +47,5 @@ export async function GET(request: NextRequest) {
     type: type as EmailOtpType,
   });
   if (error) return NextResponse.redirect(new URL("/auth?error=verify", request.url));
-  return NextResponse.redirect(new URL(next, request.url));
+  return redirectAfterConfirmation(supabase, request, next);
 }

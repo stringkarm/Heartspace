@@ -5,6 +5,7 @@ const authDestinations = [
   "/journal",
   "/check-in",
   "/settings",
+  "/auth",
   "/auth/reset",
 ] as const;
 

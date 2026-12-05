@@ -24,7 +24,7 @@ const errorMessages: Record<string, string> = {
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; created?: string; deleted?: string; updated?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; confirmed?: string; deleted?: string; updated?: string; next?: string }>;
 }) {
   const params = await searchParams;
   const next = getSafeAuthDestination(params.next);
@@ -43,6 +43,7 @@ export default async function AuthPage({
           {isLocalSite && <p role="note" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm leading-6">You’re using the local development site. Confirmation emails requested here are for local testing only. To create an account on the live site, use <a className="soft-link" href="https://heartspace-nu.vercel.app/auth">heartspace-nu.vercel.app</a>.</p>}
           {params.error && <p role="alert" className="mt-6 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{errorMessages[params.error] ?? "Something went wrong. Please try again."}</p>}
           {params.created && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account was created. Check your inbox for a confirmation email before signing in. If you use Gmail, <a className="soft-link" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">open Gmail</a>. Check your spam folder too.</p>}
+          {params.confirmed && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your email is confirmed. Sign in to continue.</p>}
           {params.updated && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your password has been updated.</p>}
           {params.deleted && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account and associated data have been deleted.</p>}
           <div className="mt-10 grid gap-8 border-t border-[#e5d9d1] pt-8 md:grid-cols-2">
