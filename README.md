@@ -11,7 +11,7 @@ Use Node.js 20.9 or later and npm.
 3. Create a Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Run `supabase/migrations/202612050001_heartspace_core.sql` in the Supabase SQL editor.
 5. Run `supabase/migrations/202612050002_match_buddy.sql` in the same SQL editor after the core migration.
-6. In Supabase Auth, configure the site URL and add `http://localhost:3000/auth/reset` to allowed redirect URLs.
+6. In Supabase Auth → URL Configuration, set the site URL to `http://localhost:3000` and add both `http://localhost:3000/auth/confirm` and `http://localhost:3000/auth/reset` to allowed redirect URLs. Signup confirmation and password recovery return through `/auth/confirm`; recovery then continues to `/auth/reset`.
 7. Start the app with `npm run dev`.
 
 The app intentionally does not include seeded user stories or simulated AI output. Without Supabase, account-backed experiences show a setup notice. The AI companion requires a server-side provider key; the local template defaults to the OpenAI-compatible `gpt-4o-mini` model.

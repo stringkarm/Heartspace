@@ -51,7 +51,7 @@ export function CompanionChat({ initialMode }: { initialMode: string }) {
       const response = await fetch("/api/companion", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, messages: conversation.slice(-12) }),
+        body: JSON.stringify({ mode, messages: conversation.slice(-4) }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -156,7 +156,7 @@ export function CompanionChat({ initialMode }: { initialMode: string }) {
           </div>
         ))}
         {chatNotice && <p className="border-l-2 border-[#c99a98] bg-[#f8f2ed] px-3 py-2 text-xs leading-5 text-muted">{chatNotice}</p>}
-        {busy && <p className="text-sm text-muted" role="status">Taking a moment to listen…</p>}
+        {busy && <p className="text-sm text-muted" role="status">{mode === "advice" ? "Thinking through some helpful next steps…" : "Taking a moment to listen…"}</p>}
         {error && (
           <div className="border border-[#e6c6bf] bg-[#fbf1ed] p-4" role="alert">
             <p className="text-sm text-[#78464a]">{error}</p>

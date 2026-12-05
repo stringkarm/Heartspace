@@ -7,16 +7,16 @@ const requestSchema = z.object({
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(4000),
-  })).min(1).max(12),
+  })).min(1).max(4),
 });
 
 const crisisPattern = /\b(?:i (?:want|plan|intend|might|will) to (?:kill|hurt) myself|i(?:'m| am) (?:going to|about to) (?:kill|hurt) myself|i (?:want|plan|intend) to (?:end my life|harm myself|self[- ]harm)|i(?:'m| am) (?:going to|about to) (?:end my life|self[- ]harm)|i want to die)\b/i;
 
 const modeInstructions = {
-  listen: "Focus on understanding and reflecting what the user shares. Do not jump to advice unless asked.",
-  advice: "Offer practical, balanced options only when enough context is available. Be clear that suggestions are not professional advice.",
-  understand: "Ask gentle, open-ended questions that help the user explore their own thoughts. Avoid interrogation.",
-  explore: "Help the user name possible feelings tentatively. Do not tell them what they feel.",
+  listen: "Reflect what the user shares without jumping to advice unless they ask for it.",
+  advice: "Give one brief acknowledgment, then exactly three numbered actions that directly address the user's goal. No questions or closing paragraph. If they want to stop a repeated behavior, suggest ways to make it harder and replace it rather than doing it for a limited time. For checking an ex's social media, suggest optional steps such as muting or unfollowing, removing search shortcuts, delaying the urge, and choosing a replacement activity. Feelings cannot be switched off; focus on choices that can help them fade. Be kind and specific, not commanding.",
+  understand: "Ask one gentle, open question to help the user explore their thoughts. Avoid interrogation.",
+  explore: "Tentatively name possible feelings without telling the user what they feel.",
 };
 
 export async function POST(request: Request) {
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
   const mode = parsed.data.mode;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
   try {
     const response = await fetch(`${(process.env.AI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
@@ -71,12 +71,12 @@ export async function POST(request: Request) {
       signal: controller.signal,
       body: JSON.stringify({
         model,
-        temperature: 0.7,
-        max_tokens: 500,
+        temperature: mode === "advice" ? 0.1 : 0.7,
+        max_tokens: 220,
         messages: [
           {
             role: "system",
-            content: `You are Heartspace, a warm, honest, nonjudgmental emotional companion, not a therapist or medical professional. ${modeInstructions[mode]} Listen carefully, avoid assumptions and repetitive canned sympathy, never diagnose, never encourage dependence, and never validate harm. Encourage trusted human or qualified professional support when appropriate. Do not treat ordinary sadness, past experiences, or non-immediate discussion as an emergency. If safety is ambiguous, ask a gentle, direct question about immediate danger and encourage human support; recommend emergency services when immediate danger is indicated. Do not claim certainty about another person's thoughts. Keep replies conversational and concise.`,
+            content: `You are Heartspace, a kind, practical emotional-support companion, not a therapist. Answer the user's latest request using recent messages for context. Do not diagnose, shame, encourage dependence, or validate harm. Encourage trusted human or professional support when helpful. Do not treat ordinary sadness as an emergency; if immediate danger is possible, ask directly about safety and recommend emergency services. Keep replies concise. ${modeInstructions[mode]}`,
           },
           ...parsed.data.messages.map(({ role, content }) => ({ role, content })),
         ],
@@ -99,6 +99,9 @@ export async function POST(request: Request) {
     if (!content) return NextResponse.json({ error: "The companion returned an empty response. Please try again." }, { status: 502 });
     return NextResponse.json({ message: content });
   } catch {
+    if (controller.signal.aborted) {
+      return NextResponse.json({ error: "The companion is taking longer than expected. Your message is still here; try again or send a shorter message." }, { status: 504 });
+    }
     return NextResponse.json({ error: "The companion couldn’t be reached. Please try again in a little while." }, { status: 502 });
   } finally {
     clearTimeout(timeout);
