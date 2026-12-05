@@ -29,7 +29,9 @@ export async function signIn(formData: FormData) {
   const next = getSafeAuthDestination(formData.get("next"));
   const email = emailSchema.safeParse(formData.get("email"));
   const password = passwordSchema.safeParse(formData.get("password"));
-  if (!email.success || !password.success) redirect(`/auth?error=invalid&next=${encodeURIComponent(next)}`);
+  if (!email.success || !password.success) {
+    redirect(`/auth?mode=signup&error=invalid&next=${encodeURIComponent(next)}`);
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -66,7 +68,7 @@ export async function signUp(formData: FormData) {
         ? "email-provider"
         : error.code === "email_provider_disabled"
           ? "email-disabled"
-          : error.status === 500 || error.code === "unexpected_failure"
+          : error.status === 500 || error.status === 504 || error.code === "unexpected_failure"
             ? "email-send"
             : error.code === "weak_password"
               ? "weak-password"
@@ -75,7 +77,7 @@ export async function signUp(formData: FormData) {
                 : error.code === "signup_disabled"
                   ? "signup-disabled"
                   : "signup";
-    redirect(`/auth?error=${signupError}&next=${encodeURIComponent(next)}`);
+    redirect(`/auth?mode=signup&error=${signupError}&next=${encodeURIComponent(next)}`);
   }
   await setPendingEmailOtp("signup", email.data);
   redirect(`/auth?otp=signup&next=${encodeURIComponent(next)}`);
@@ -614,15 +616,17 @@ export async function reviewBuddyReport(formData: FormData) {
 
 async function updatePassword(formData: FormData) {
   "use server";
+  const next = getSafeAuthDestination(formData.get("next"));
   const password = passwordSchema.safeParse(formData.get("password"));
-  if (!password.success) redirect("/auth/reset?error=invalid");
-  if (!isSupabaseConfigured()) redirect("/auth/reset?error=setup");
+  const nextQuery = next === "/" ? "" : `&next=${encodeURIComponent(next)}`;
+  if (!password.success) redirect(`/auth/reset?error=invalid${nextQuery}`);
+  if (!isSupabaseConfigured()) redirect(`/auth/reset?error=setup${nextQuery}`);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth?error=credentials");
-  if (!(await hasRecoveryOtpVerified(user.id))) redirect("/auth/recover?error=verify-required");
+  if (!user) redirect(`/auth?error=credentials${nextQuery}`);
+  if (!(await hasRecoveryOtpVerified(user.id))) redirect(`/auth/recover?error=verify-required${nextQuery}`);
   const { error } = await supabase.auth.updateUser({ password: password.data });
-  if (error) redirect("/auth/reset?error=update");
+  if (error) redirect(`/auth/reset?error=update${nextQuery}`);
   await clearRecoveryOtpVerified();
   const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
   if (signOutError) {
@@ -630,9 +634,9 @@ async function updatePassword(formData: FormData) {
       status: signOutError.status,
       code: signOutError.code,
     });
-    redirect("/auth/reset?error=signout");
+    redirect(`/auth/reset?error=signout${nextQuery}`);
   }
-  redirect("/auth?updated=1");
+  redirect(`/auth?updated=1${nextQuery}`);
 }
 
 export { updatePassword };
