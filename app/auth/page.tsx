@@ -9,6 +9,8 @@ const errorMessages: Record<string, string> = {
   credentials: "We couldn’t sign you in. Check your email and password. If you haven’t confirmed your email, check your inbox; if you forgot your password, use the recovery link.",
   "rate-limit": "Too many attempts were made. Supabase is temporarily limiting requests. Please wait before trying again.",
   signup: "We couldn’t create your account. If you already signed up, try signing in or resetting your password.",
+  "email-provider": "Supabase’s email service is not authorized to send confirmation emails to this address. The project owner must configure custom SMTP in Supabase Auth settings before friends can sign up.",
+  "weak-password": "Choose a stronger password with at least 8 characters.",
   signout: "We couldn’t sign you out. Please try again.",
   setup: "Account access is not configured yet.",
   verify: "That confirmation link is invalid or has expired. Please contact support for help.",

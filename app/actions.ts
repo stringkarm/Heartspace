@@ -54,7 +54,14 @@ export async function signUp(formData: FormData) {
       status: error.status,
       code: error.code,
     });
-    redirect(`/auth?error=${error.status === 429 ? "rate-limit" : "signup"}&next=${encodeURIComponent(next)}`);
+    const signupError = error.status === 429 || error.code === "over_email_send_rate_limit"
+      ? "rate-limit"
+      : error.code === "email_address_not_authorized"
+        ? "email-provider"
+        : error.code === "weak_password"
+          ? "weak-password"
+          : "signup";
+    redirect(`/auth?error=${signupError}&next=${encodeURIComponent(next)}`);
   }
   redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
 }
