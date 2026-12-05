@@ -30,6 +30,8 @@ The app intentionally does not include seeded user stories or simulated AI outpu
 
 The confirmation callback accepts both Supabase’s default PKCE `code` redirect and `token_hash` email-template links. Signup confirmation and password recovery both return through `/auth/confirm`; recovery then continues to `/auth/reset`. Make sure custom Supabase email templates do not hardcode `localhost` as a destination.
 
+On Vercel, auth callbacks use `NEXT_PUBLIC_SITE_URL` when it is a non-local URL. If it is missing or points to localhost, callbacks fall back to `https://heartspace-nu.vercel.app`; local Next.js development continues to use `http://localhost:3000`.
+
 The Supabase publishable key is intended for browser use with RLS enabled. Never add a secret/service-role key to a `NEXT_PUBLIC_` variable. For reliable production email confirmations, configure an SMTP provider in Supabase Auth.
 
 The local Ollama model is only reachable from the computer running it. A deployed Vercel app cannot use `http://localhost:11434`; production AI requires a hosted inference provider or a separately hosted model endpoint. You can deploy account and community features without AI, but the companion will show that AI setup is needed until a reachable provider is configured.

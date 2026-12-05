@@ -16,15 +16,15 @@ export function getSafeAuthDestination(value: unknown) {
 
 function getAuthSiteOrigin() {
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const isProduction = process.env.VERCEL_ENV === "production";
-  const isLocalhost = configuredSiteUrl
-    ? ["localhost", "127.0.0.1", "::1"].includes(new URL(configuredSiteUrl).hostname)
-    : false;
-  const siteUrl = isProduction && (!configuredSiteUrl || isLocalhost)
+  const isHostedDeployment = Boolean(process.env.VERCEL_ENV);
+  if (configuredSiteUrl) {
+    const configuredUrl = new URL(configuredSiteUrl);
+    const isLocalhost = ["localhost", "127.0.0.1", "::1"].includes(configuredUrl.hostname);
+    if (!isHostedDeployment || !isLocalhost) return configuredUrl.origin;
+  }
+  return isHostedDeployment
     ? "https://heartspace-nu.vercel.app"
-    : configuredSiteUrl ?? "http://localhost:3000";
-
-  return new URL(siteUrl).origin;
+    : "http://localhost:3000";
 }
 
 export function getAuthCallbackUrl(destination: unknown) {
