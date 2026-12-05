@@ -53,6 +53,7 @@ export async function signUp(formData: FormData) {
     console.error("Supabase signup request failed", {
       status: error.status,
       code: error.code,
+      message: error.message,
     });
     const signupError = error.status === 429 || error.code === "over_email_send_rate_limit"
       ? "rate-limit"
@@ -60,7 +61,7 @@ export async function signUp(formData: FormData) {
         ? "email-provider"
         : error.code === "email_provider_disabled"
           ? "email-disabled"
-          : error.code === "unexpected_failure"
+          : error.status === 500 || error.code === "unexpected_failure"
             ? "email-send"
             : error.code === "weak_password"
               ? "weak-password"

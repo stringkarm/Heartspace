@@ -11,7 +11,7 @@ const errorMessages: Record<string, string> = {
   signup: "We couldn’t create your account. If you already signed up, try signing in or resetting your password.",
   "email-provider": "Supabase’s email service is not authorized to send confirmation emails to this address. Enable and save custom SMTP in Supabase Auth settings, and verify your sender address/domain with the email provider.",
   "email-disabled": "Email signups are disabled in Supabase Auth. The project owner needs to enable the email provider.",
-  "email-send": "Supabase could not send the confirmation email. The account may still have been created, so don’t delete and re-register yet. Check the SMTP credentials and verified sender in Supabase Auth, then try signing in or request a reset after email delivery is fixed.",
+  "email-send": "Supabase could not send the confirmation email. Check whether an account was created before retrying. The configured SMTP sender/domain must be verified and able to send; then try again.",
   "existing-account": "An account with this email may already exist. Try signing in or resetting its password instead of registering again.",
   "signup-disabled": "New account creation is disabled in Supabase Auth. The project owner needs to enable signups.",
   "weak-password": "Choose a stronger password with at least 8 characters.",

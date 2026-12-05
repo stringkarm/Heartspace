@@ -27,6 +27,7 @@ async function requestPasswordReset(formData: FormData) {
     console.error("Supabase password recovery request failed", {
       status: error.status,
       code: error.code,
+      message: error.message,
     });
     const recoveryError = error.status === 429 || error.code === "over_email_send_rate_limit"
       ? "rate-limit"
@@ -34,7 +35,7 @@ async function requestPasswordReset(formData: FormData) {
         ? "email-provider"
         : error.code === "email_provider_disabled"
           ? "email-disabled"
-          : error.code === "unexpected_failure"
+          : error.status === 500 || error.code === "unexpected_failure"
             ? "email-send"
             : "send";
     redirect(`/auth/recover?error=${recoveryError}`);
