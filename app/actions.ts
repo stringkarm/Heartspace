@@ -58,9 +58,17 @@ export async function signUp(formData: FormData) {
       ? "rate-limit"
       : error.code === "email_address_not_authorized"
         ? "email-provider"
-        : error.code === "weak_password"
-          ? "weak-password"
-          : "signup";
+        : error.code === "email_provider_disabled"
+          ? "email-disabled"
+          : error.code === "unexpected_failure"
+            ? "email-send"
+            : error.code === "weak_password"
+              ? "weak-password"
+              : error.code === "email_exists" || error.code === "user_already_exists"
+                ? "existing-account"
+                : error.code === "signup_disabled"
+                  ? "signup-disabled"
+                  : "signup";
     redirect(`/auth?error=${signupError}&next=${encodeURIComponent(next)}`);
   }
   redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
