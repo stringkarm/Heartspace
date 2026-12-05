@@ -13,7 +13,13 @@ async function requestPasswordReset(formData: FormData) {
   const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
     redirectTo: getAuthCallbackUrl("/auth/reset"),
   });
-  if (error) redirect("/auth/recover?error=send");
+  if (error) {
+    console.error("Supabase password recovery request failed", {
+      status: error.status,
+      code: error.code,
+    });
+    redirect("/auth/recover?error=send");
+  }
   redirect("/auth/recover?sent=1");
 }
 

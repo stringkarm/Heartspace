@@ -47,7 +47,13 @@ export async function signUp(formData: FormData) {
       emailRedirectTo: getAuthCallbackUrl(next),
     },
   });
-  if (error) redirect(`/auth?error=signup&next=${encodeURIComponent(next)}`);
+  if (error) {
+    console.error("Supabase signup request failed", {
+      status: error.status,
+      code: error.code,
+    });
+    redirect(`/auth?error=signup&next=${encodeURIComponent(next)}`);
+  }
   redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
 }
 
