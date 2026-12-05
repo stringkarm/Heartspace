@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signIn, signUp } from "@/app/actions";
+import { resendSignupConfirmation, signIn, signUp } from "@/app/actions";
 import { SetupNotice } from "@/components/setup-notice";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
@@ -7,7 +7,8 @@ import { getSafeAuthDestination } from "@/lib/auth-destination";
 const errorMessages: Record<string, string> = {
   invalid: "Check your email and password. Passwords must be at least 8 characters.",
   credentials: "We couldn’t sign you in with those details.",
-  signup: "We couldn’t create your account. The email may already be registered.",
+  signup: "We couldn’t create your account. If you already signed up, sign in, reset your password, or request a fresh confirmation email below.",
+  resend: "We couldn’t send another confirmation email. Check the address and try again in a few minutes.",
   signout: "We couldn’t sign you out. Please try again.",
   setup: "Account access is not configured yet.",
   verify: "That confirmation link is invalid or has expired. Request a new one and try again.",
@@ -17,7 +18,7 @@ const errorMessages: Record<string, string> = {
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; created?: string; deleted?: string; updated?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; resent?: string; deleted?: string; updated?: string; next?: string }>;
 }) {
   const params = await searchParams;
   const next = getSafeAuthDestination(params.next);
@@ -32,6 +33,7 @@ export default async function AuthPage({
         <>
           {params.error && <p role="alert" className="mt-6 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{errorMessages[params.error] ?? "Something went wrong. Please try again."}</p>}
           {params.created && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account is ready. If email confirmation is enabled, check your inbox before signing in.</p>}
+          {params.resent && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">If this address has an unconfirmed account, a new confirmation email is on its way. Check your inbox and spam folder.</p>}
           {params.updated && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your password has been updated.</p>}
           {params.deleted && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account and associated data have been deleted.</p>}
           <div className="mt-10 grid gap-8 border-t border-[#e5d9d1] pt-8 md:grid-cols-2">
@@ -50,6 +52,15 @@ export default async function AuthPage({
               <label className="grid gap-1.5 text-sm">Password<input className="border border-[#ded2ca] bg-white px-3 py-2.5" type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} /></label>
               <p className="text-xs leading-5 text-muted">Use at least 8 characters. Your email is never shown with anonymous community posts.</p>
               <button className="mt-1 w-fit rounded-full border border-[#c9aaa5] px-5 py-3 text-sm hover:bg-white">Create account</button>
+            </form>
+          </div>
+          <div id="resend-confirmation" className="mt-8 border-t border-[#e5d9d1] pt-7">
+            <h2 className="font-serif text-2xl">Already signed up?</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">If you haven’t confirmed your email yet, request a fresh confirmation link here instead of creating another account.</p>
+            <form action={resendSignupConfirmation} className="mt-4 grid max-w-xl gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+              <input type="hidden" name="next" value={next} />
+              <label className="grid gap-1.5 text-sm">Email<input className="border border-[#ded2ca] bg-white px-3 py-2.5" type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+              <button className="w-fit rounded-full border border-[#c9aaa5] px-5 py-3 text-sm hover:bg-white">Resend confirmation</button>
             </form>
           </div>
         </>

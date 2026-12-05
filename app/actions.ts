@@ -57,6 +57,28 @@ export async function signUp(formData: FormData) {
   redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
 }
 
+export async function resendSignupConfirmation(formData: FormData) {
+  authUnavailable();
+  const next = getSafeAuthDestination(formData.get("next"));
+  const email = emailSchema.safeParse(formData.get("email"));
+  if (!email.success) redirect(`/auth?error=invalid&next=${encodeURIComponent(next)}`);
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.data,
+    options: { emailRedirectTo: getAuthCallbackUrl(next) },
+  });
+  if (error) {
+    console.error("Supabase confirmation resend failed", {
+      status: error.status,
+      code: error.code,
+    });
+    redirect(`/auth?error=resend&next=${encodeURIComponent(next)}`);
+  }
+  redirect(`/auth?resent=1&next=${encodeURIComponent(next)}`);
+}
+
 export async function signOut() {
   authUnavailable();
   const supabase = await createClient();
