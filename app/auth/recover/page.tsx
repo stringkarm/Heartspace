@@ -34,7 +34,7 @@ export default async function RecoverPage({
       <p className="eyebrow">Account access</p>
       <h1 className="mt-3 font-serif text-4xl">A way back in.</h1>
       <p className="mt-4 text-sm leading-6 text-muted">Enter your account email and we’ll send a password reset link if it’s registered.</p>
-      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{params.error === "rate-limit" ? "Too many reset-email requests were made. Supabase is temporarily limiting email sends. Please wait before trying again, and check your inbox and spam folder." : "We couldn’t send that request. Check the email and try again."}</p>}
+      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{params.error === "rate-limit" ? "Too many reset-email requests were made. Supabase is temporarily limiting email sends. Please wait before trying again, and check your inbox and spam folder." : params.error === "invalid" ? "Enter a valid email address and try again." : "We couldn’t send that request. Check the email and try again."}</p>}
       {params.sent && <p role="status" className="mt-5 border border-[#d9d4c8] bg-white p-4 text-sm">If an account exists for that address, a reset link is on its way.</p>}
       {isSupabaseConfigured() ? (
         <form action={requestPasswordReset} className="mt-7 grid gap-4">

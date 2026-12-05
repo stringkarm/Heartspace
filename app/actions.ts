@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthCallbackUrl, getSafeAuthDestination } from "@/lib/auth-destination";
 import { BUDDY_INTERESTS, BUDDY_REPORT_REASONS } from "@/lib/match-buddy";
 
-const emailSchema = z.string().email().max(254);
+const emailSchema = z.string().trim().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
 const entryIdSchema = z.string().uuid();
 const postIdSchema = z.string().uuid();
@@ -28,7 +28,9 @@ export async function signIn(formData: FormData) {
     email: email.data,
     password: password.data,
   });
-  if (error) redirect(`/auth?error=credentials&next=${encodeURIComponent(next)}`);
+  if (error) {
+    redirect(`/auth?error=${error.status === 429 ? "rate-limit" : "credentials"}&next=${encodeURIComponent(next)}`);
+  }
   redirect(next);
 }
 
@@ -52,7 +54,7 @@ export async function signUp(formData: FormData) {
       status: error.status,
       code: error.code,
     });
-    redirect(`/auth?error=signup&next=${encodeURIComponent(next)}`);
+    redirect(`/auth?error=${error.status === 429 ? "rate-limit" : "signup"}&next=${encodeURIComponent(next)}`);
   }
   redirect(`/auth?created=1&next=${encodeURIComponent(next)}`);
 }
@@ -74,7 +76,7 @@ export async function resendSignupConfirmation(formData: FormData) {
       status: error.status,
       code: error.code,
     });
-    redirect(`/auth?error=resend&next=${encodeURIComponent(next)}`);
+    redirect(`/auth?error=${error.status === 429 ? "rate-limit" : "resend"}&next=${encodeURIComponent(next)}`);
   }
   redirect(`/auth?resent=1&next=${encodeURIComponent(next)}`);
 }

@@ -6,9 +6,10 @@ import { getSafeAuthDestination } from "@/lib/auth-destination";
 
 const errorMessages: Record<string, string> = {
   invalid: "Check your email and password. Passwords must be at least 8 characters.",
-  credentials: "We couldn’t sign you in with those details.",
+  credentials: "We couldn’t sign you in. Check your email and password. If you haven’t confirmed your email, use Resend confirmation; if you forgot your password, use the recovery link.",
+  "rate-limit": "Too many attempts were made. Supabase is temporarily limiting requests. Please wait before trying again.",
   signup: "We couldn’t create your account. If you already signed up, sign in, reset your password, or request a fresh confirmation email below.",
-  resend: "We couldn’t send another confirmation email. Check the address and try again in a few minutes.",
+  resend: "We couldn’t send another confirmation email. Check the address and try again later.",
   signout: "We couldn’t sign you out. Please try again.",
   setup: "Account access is not configured yet.",
   verify: "That confirmation link is invalid or has expired. Request a new one and try again.",
