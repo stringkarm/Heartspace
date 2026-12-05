@@ -58,7 +58,7 @@ export default async function AuthPage({
 
   const title = isSignupOtp ? "Check your email" : isSignup ? "Create your account" : "Welcome back.";
   const description = isSignupOtp
-    ? `Enter the 6-digit code sent to ${pendingSignupEmail}.`
+    ? `Enter the code sent to ${pendingSignupEmail}.`
     : isSignup
       ? "Create an account to keep your journal and check-ins private."
       : "Sign in to return to your private space.";
@@ -84,8 +84,8 @@ export default async function AuthPage({
                 <form action={verifySignupOtp} className="grid gap-4">
                   <input type="hidden" name="next" value={next} />
                   <label className="grid gap-1.5 text-sm">
-                    6-digit email code
-                    <input className="border border-[#ded2ca] bg-white px-3 py-3 tracking-[.2em]" type="text" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} autoFocus required />
+                    Email code
+                    <input className="border border-[#ded2ca] bg-white px-3 py-3 tracking-[.2em]" type="text" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" minLength={6} maxLength={8} autoFocus required />
                   </label>
                   <button className="mt-1 w-full rounded-full bg-rose px-5 py-3 text-sm text-white hover:bg-[#8f4e57]">Confirm email</button>
                 </form>

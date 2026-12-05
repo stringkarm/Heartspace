@@ -16,7 +16,7 @@ import { BUDDY_INTERESTS, BUDDY_REPORT_REASONS } from "@/lib/match-buddy";
 
 const emailSchema = z.string().trim().email().max(254);
 const passwordSchema = z.string().min(8).max(128);
-const emailOtpSchema = z.string().trim().regex(/^\d{6}$/);
+const emailOtpSchema = z.string().trim().regex(/^\d{6,8}$/);
 const entryIdSchema = z.string().uuid();
 const postIdSchema = z.string().uuid();
 

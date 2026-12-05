@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
 
-const emailOtpSchema = z.string().trim().regex(/^\d{6}$/);
+const emailOtpSchema = z.string().trim().regex(/^\d{6,8}$/);
 
 const recoveryErrorMessages: Record<string, string> = {
   invalid: "Enter a valid email address and try again.",
@@ -109,7 +109,7 @@ export default async function RecoverPage({
     <div className="page-shell max-w-xl py-20">
       <p className="eyebrow">Account access</p>
       <h1 className="mt-3 font-serif text-4xl">{params.otp ? "Check your email." : "A way back in."}</h1>
-      <p className="mt-4 text-sm leading-6 text-muted">{params.otp ? `Enter the 6-digit recovery code sent to ${pendingRecoveryEmail}.` : "Enter your account email and we’ll send a password recovery code if it’s registered."}</p>
+      <p className="mt-4 text-sm leading-6 text-muted">{params.otp ? `Enter the recovery code sent to ${pendingRecoveryEmail}.` : "Enter your account email and we’ll send a password recovery code if it’s registered."}</p>
       {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{recoveryErrorMessages[params.error] ?? "We couldn’t send that request. Check the email and try again."}</p>}
       {params.sent && <p role="status" className="mt-5 border border-[#d9d4c8] bg-white p-4 text-sm">If an account exists for that address, a recovery code is on its way.</p>}
       {isSupabaseConfigured() ? (
@@ -118,8 +118,8 @@ export default async function RecoverPage({
             <form action={verifyRecoveryOtp} className="grid gap-4">
               <input type="hidden" name="next" value={next} />
               <label className="grid gap-1.5 text-sm">
-                6-digit email code
-                <input className="border border-[#ded2ca] bg-white px-3 py-3 tracking-[.2em]" type="text" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} autoFocus required />
+                Email code
+                <input className="border border-[#ded2ca] bg-white px-3 py-3 tracking-[.2em]" type="text" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" minLength={6} maxLength={8} autoFocus required />
               </label>
               <button className="w-full rounded-full bg-rose px-5 py-3 text-sm text-white">Verify code</button>
             </form>
