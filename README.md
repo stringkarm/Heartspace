@@ -21,14 +21,14 @@ The app intentionally does not include seeded user stories or simulated AI outpu
 `localhost:3000` is only for development on your own computer. To let other people visit and create accounts, deploy the Next.js app (Vercel is the simplest option):
 
 1. Push the project to a GitHub repository and import it into Vercel.
-2. In Vercel project settings, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL`. Set the site URL to your production origin, such as `https://your-app.vercel.app`, then deploy.
-3. In Supabase Dashboard → Authentication → URL Configuration, set **Site URL** to that same production origin. Add these **Redirect URLs** (replace the example hostname):
-   - `https://your-app.vercel.app/auth/confirm`
-   - `https://your-app.vercel.app/auth/reset`
+2. In Vercel project settings, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL`. For this deployment, set `NEXT_PUBLIC_SITE_URL` to `https://heartspace-nu.vercel.app` (the origin only, without `/community`), then deploy.
+3. In Supabase Dashboard → Authentication → URL Configuration, set **Site URL** to `https://heartspace-nu.vercel.app`. Add these **Redirect URLs**:
+   - `https://heartspace-nu.vercel.app/auth/confirm`
+   - `https://heartspace-nu.vercel.app/auth/reset`
    - Keep `http://localhost:3000/auth/confirm` and `http://localhost:3000/auth/reset` for local testing.
 4. If you connect a custom domain later, update `NEXT_PUBLIC_SITE_URL`, the Supabase Site URL, and the allowed redirect URLs, then redeploy.
 
-The confirmation callback accepts both Supabase’s default PKCE `code` redirect and `token_hash` email-template links. Make sure the callback URL for the origin where the app is running is listed in Supabase’s allowed Redirect URLs.
+The confirmation callback accepts both Supabase’s default PKCE `code` redirect and `token_hash` email-template links. Signup confirmation and password recovery both return through `/auth/confirm`; recovery then continues to `/auth/reset`. Make sure custom Supabase email templates do not hardcode `localhost` as a destination.
 
 The Supabase publishable key is intended for browser use with RLS enabled. Never add a secret/service-role key to a `NEXT_PUBLIC_` variable. For reliable production email confirmations, configure an SMTP provider in Supabase Auth.
 

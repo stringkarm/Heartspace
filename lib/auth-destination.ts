@@ -15,9 +15,14 @@ export function getSafeAuthDestination(value: unknown) {
 }
 
 export function getAuthCallbackUrl(destination: unknown) {
+  const vercelProductionHost = process.env.VERCEL_ENV === "production"
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL
+    : undefined;
   const callbackUrl = new URL(
     "/auth/confirm",
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    vercelProductionHost
+      ? `https://${vercelProductionHost}`
+      : process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   );
   callbackUrl.searchParams.set("next", getSafeAuthDestination(destination));
   return callbackUrl.toString();
