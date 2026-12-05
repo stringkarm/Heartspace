@@ -10,6 +10,7 @@ import {
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
+import { OtpInput } from "@/components/otp-input";
 
 const emailOtpSchema = z.string().trim().regex(/^\d{6,8}$/);
 
@@ -106,37 +107,44 @@ export default async function RecoverPage({
   }
 
   return (
-    <div className="page-shell max-w-xl py-20">
+    <div className="page-shell max-w-xl py-8 sm:py-14">
+      <section className="auth-scene relative isolate overflow-hidden rounded-[2rem] px-5 py-9 sm:px-10 sm:py-12">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/35 blur-3xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-[#d8b8b8]/25 blur-3xl" />
+        <div className="relative z-10">
       <p className="eyebrow">Account access</p>
       <h1 className="mt-3 font-serif text-4xl">{params.otp ? "Check your email." : "A way back in."}</h1>
       <p className="mt-4 text-sm leading-6 text-muted">{params.otp ? `Enter the recovery code sent to ${pendingRecoveryEmail}.` : "Enter your account email and we’ll send a password recovery code if it’s registered."}</p>
-      {params.error && <p role="alert" className="mt-5 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{recoveryErrorMessages[params.error] ?? "We couldn’t send that request. Check the email and try again."}</p>}
-      {params.sent && <p role="status" className="mt-5 border border-[#d9d4c8] bg-white p-4 text-sm">If an account exists for that address, a recovery code is on its way.</p>}
+      {params.error && <p role="alert" className="mt-5 rounded-2xl border border-[#d9b4ae]/80 bg-[#f7ece9]/85 p-4 text-sm leading-6">{recoveryErrorMessages[params.error] ?? "We couldn’t send that request. Check the email and try again."}</p>}
+      {params.sent && <p role="status" className="mt-5 rounded-2xl border border-white/80 bg-white/60 p-4 text-sm leading-6 backdrop-blur-md">If an account exists for that address, a recovery code is on its way.</p>}
       {isSupabaseConfigured() ? (
         params.otp ? (
-          <div className="mt-7 border border-[#e5d9d1] bg-white p-6 sm:p-8">
-            <form action={verifyRecoveryOtp} className="grid gap-4">
+          <div className="auth-glass-card mt-7 rounded-[1.5rem] p-5 sm:p-8">
+            <form action={verifyRecoveryOtp} className="grid gap-5">
               <input type="hidden" name="next" value={next} />
-              <label className="grid gap-1.5 text-sm">
+              <label className="grid gap-3 text-sm font-medium">
                 Email code
-                <input className="border border-[#ded2ca] bg-white px-3 py-3 tracking-[.2em]" type="text" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" minLength={6} maxLength={8} autoFocus required />
+                <OtpInput />
               </label>
-              <button className="w-full rounded-full bg-rose px-5 py-3 text-sm text-white">Verify code</button>
+              <p className="text-center text-xs leading-5 text-muted">Enter the code from your latest email. You can paste the full code.</p>
+              <button className="auth-button w-full">Verify code</button>
             </form>
             <p className="mt-5 text-sm leading-6 text-muted">Check your inbox and spam folder. If you need a new code, start over and request one again.</p>
-            <Link href={`/auth/recover${nextQuery}`} className="soft-link mt-3 inline-block text-sm">Start over with a different email</Link>
+            <Link href={`/auth/recover${nextQuery}`} className="soft-link auth-link mt-3 inline-block text-sm">Start over with a different email</Link>
           </div>
         ) : (
-          <div className="mt-7 border border-[#e5d9d1] bg-white p-6 sm:p-8">
+          <div className="auth-glass-card mt-7 rounded-[1.5rem] p-5 sm:p-8">
             <form action={requestPasswordReset} className="grid gap-4">
               <input type="hidden" name="next" value={next} />
-              <label className="grid gap-1.5 text-sm">Email<input className="border border-[#ded2ca] bg-white px-3 py-3" type="email" name="email" autoComplete="email" required maxLength={254} /></label>
-              <button className="w-full rounded-full bg-rose px-5 py-3 text-sm text-white">Send recovery code</button>
+              <label className="grid gap-1.5 text-sm font-medium">Email<input className="auth-input" type="email" name="email" autoComplete="email" spellCheck={false} required maxLength={254} /></label>
+              <button className="auth-button w-full">Send recovery code</button>
             </form>
           </div>
         )
-      ) : <p className="mt-7 border border-[#e8dcd4] bg-white p-4 text-sm">Password recovery is unavailable until Supabase is configured.</p>}
-      <Link href={`/auth${nextQuery}`} className="soft-link mt-6 inline-block text-sm">Back to sign in</Link>
+      ) : <p className="auth-glass-card mt-7 rounded-2xl p-4 text-sm leading-6">Password recovery is unavailable until Supabase is configured.</p>}
+      <Link href={`/auth${nextQuery}`} className="soft-link auth-link mt-6 inline-block text-sm">Back to sign in</Link>
+        </div>
+      </section>
     </div>
   );
 }
