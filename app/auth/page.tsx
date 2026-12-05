@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signIn, signUp } from "@/app/actions";
+import { signIn, signInWithGoogle, signUp } from "@/app/actions";
 import { SetupNotice } from "@/components/setup-notice";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSafeAuthDestination } from "@/lib/auth-destination";
@@ -7,6 +7,7 @@ import { getSafeAuthDestination } from "@/lib/auth-destination";
 const errorMessages: Record<string, string> = {
   invalid: "Check your email and password. Passwords must be at least 8 characters.",
   credentials: "We couldn’t sign you in. Check your email and password. If you haven’t confirmed your email, check your inbox; if you forgot your password, use the recovery link.",
+  google: "Google sign-in couldn’t start. Check that Google is enabled in Supabase and that the production callback URL is allowed.",
   "rate-limit": "Too many attempts were made. Supabase is temporarily limiting requests. Please wait before trying again.",
   signup: "We couldn’t create your account. If you already signed up, try signing in or resetting your password.",
   "email-provider": "Supabase’s email service is not authorized to send confirmation emails to this address. Enable and save custom SMTP in Supabase Auth settings, and verify your sender address/domain with the email provider.",
@@ -45,7 +46,12 @@ export default async function AuthPage({
           {params.created && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account was created. Check your inbox for a confirmation email before signing in. If you use Gmail, <a className="soft-link" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">open Gmail</a>. Check your spam folder too.</p>}
           {params.updated && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your password has been updated.</p>}
           {params.deleted && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account and associated data have been deleted.</p>}
-          <div className="mt-10 grid gap-8 border-t border-[#e5d9d1] pt-8 md:grid-cols-2">
+          <form action={signInWithGoogle} className="mt-10">
+            <input type="hidden" name="next" value={next} />
+            <button className="w-full rounded-full border border-[#c9aaa5] bg-white px-5 py-3 text-sm hover:bg-[#f8f3ef]">Continue with Google</button>
+          </form>
+          <p className="mt-7 text-center text-sm text-muted">Or continue with email</p>
+          <div className="mt-7 grid gap-8 border-t border-[#e5d9d1] pt-8 md:grid-cols-2">
             <form action={signIn} className="grid content-start gap-4">
               <input type="hidden" name="next" value={next} />
               <h2 className="font-serif text-2xl">Sign in</h2>
