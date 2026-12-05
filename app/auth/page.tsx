@@ -22,6 +22,9 @@ export default async function AuthPage({
 }) {
   const params = await searchParams;
   const next = getSafeAuthDestination(params.next);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteHostname = new URL(siteUrl).hostname;
+  const isLocalSite = !process.env.VERCEL_ENV && ["localhost", "127.0.0.1", "[::1]", "::1"].includes(siteHostname);
   return (
     <div className="page-shell max-w-3xl py-16 sm:py-24">
       <p className="eyebrow">A private place, at your pace</p>
@@ -31,6 +34,7 @@ export default async function AuthPage({
         <div className="mt-10"><SetupNotice feature="Account access" /></div>
       ) : (
         <>
+          {isLocalSite && <p role="note" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm leading-6">You’re using the local development site. Confirmation emails requested here open localhost on this computer only. To confirm an account for someone else, use the deployed site at <a className="soft-link" href="https://heartspace-nu.vercel.app/auth">heartspace-nu.vercel.app</a> and resend the confirmation there.</p>}
           {params.error && <p role="alert" className="mt-6 border border-[#d9b4ae] bg-[#f7ece9] p-4 text-sm">{errorMessages[params.error] ?? "Something went wrong. Please try again."}</p>}
           {params.created && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">Your account is ready. If email confirmation is enabled, check your inbox before signing in.</p>}
           {params.resent && <p role="status" className="mt-6 border border-[#d9d4c8] bg-white p-4 text-sm">If this address has an unconfirmed account, a new confirmation email is on its way. Check your inbox and spam folder.</p>}

@@ -11,7 +11,13 @@ export default async function CompanionPage({
 }) {
   const params = await searchParams;
   const configured = isSupabaseConfigured();
-  const aiConfigured = Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_MODEL?.trim());
+  const aiBaseUrl = process.env.AI_BASE_URL?.trim();
+  const localAiEndpointOnHost = Boolean(
+    process.env.VERCEL_ENV &&
+      aiBaseUrl &&
+      /^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\]|0\.0\.0\.0)(?::|\/|$)/i.test(aiBaseUrl),
+  );
+  const aiConfigured = Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_MODEL?.trim()) && !localAiEndpointOnHost;
   let signedIn = false;
   if (configured && aiConfigured) {
     const supabase = await createClient();
@@ -32,13 +38,20 @@ export default async function CompanionPage({
         {!configured ? <SetupNotice feature="The AI companion" /> : !aiConfigured ? (
           <div role="status" className="border border-[#e8dcd4] bg-white/70 p-6 sm:p-8">
             <p className="eyebrow">One last setup step</p>
-            <h2 className="mt-2 font-serif text-2xl">The AI companion is ready to connect.</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              Add <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_API_KEY</code> and
-              {" "}<code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_MODEL</code> to your server environment
-              (or local <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">.env.local</code>) to enable real replies, then restart the app.
-              The current integration uses an OpenAI-compatible Chat Completions API.
-            </p>
+            <h2 className="mt-2 font-serif text-2xl">{localAiEndpointOnHost ? "Your local AI endpoint isn’t reachable from the hosted site." : "The AI companion is ready to connect."}</h2>
+            {process.env.VERCEL_ENV ? (
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                {localAiEndpointOnHost ? "Vercel cannot reach Ollama running on your computer through localhost. Use a hosted OpenAI-compatible AI provider instead." : "Add"}{" "}
+                {!localAiEndpointOnHost && <><code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_API_KEY</code> and <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_MODEL</code> to Vercel Project Settings → Environment Variables. Set <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_BASE_URL</code> too if your provider has a custom endpoint, then redeploy.</>}
+              </p>
+            ) : (
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                Add <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_API_KEY</code> and{" "}
+                <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">AI_MODEL</code> to your server environment or local{" "}
+                <code className="rounded bg-[#f4ece6] px-1.5 py-0.5">.env.local</code> to enable real replies, then restart the app.
+                The current integration uses an OpenAI-compatible Chat Completions API.
+              </p>
+            )}
             <p className="mt-3 text-xs leading-5 text-muted">Keep the AI key server-side. Do not paste it into chat or expose it in browser code.</p>
           </div>
         ) : signedIn ? <CompanionChat initialMode={params.mode ?? "listen"} /> : null}
