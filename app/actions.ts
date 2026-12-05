@@ -34,26 +34,6 @@ export async function signIn(formData: FormData) {
   redirect(next);
 }
 
-export async function signInWithGoogle(formData: FormData) {
-  authUnavailable();
-  const next = getSafeAuthDestination(formData.get("next"));
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: getAuthCallbackUrl(next),
-    },
-  });
-  if (error || !data.url) {
-    console.error("Supabase Google sign-in could not start", {
-      status: error?.status,
-      code: error?.code,
-    });
-    redirect(`/auth?error=google&next=${encodeURIComponent(next)}`);
-  }
-  redirect(data.url);
-}
-
 export async function signUp(formData: FormData) {
   authUnavailable();
   const next = getSafeAuthDestination(formData.get("next"));
