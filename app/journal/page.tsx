@@ -74,9 +74,9 @@ export default async function JournalPage({
               <button className="border border-[#c9aaa5] px-3 py-2 text-sm">Search</button>
             </form>
             {loadError ? <p role="alert" className="mt-5 text-sm leading-6 text-[#8f3e43]">Your entries couldn’t be loaded. Please try again.</p> : entries.length === 0 ? <p className="mt-5 text-sm leading-6 text-muted">{search ? "No entries matched your search." : "Your saved entries will appear here. This space is private to your account."}</p> : (
-              <div className="divide-y divide-[#e5d9d1]">
+              <div className="grid gap-3">
                 {entries.map((entry) => (
-                  <article key={entry.id} className="py-5">
+                  <article key={entry.id} className="glass-surface p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <time className="text-xs text-muted" dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" })}</time>

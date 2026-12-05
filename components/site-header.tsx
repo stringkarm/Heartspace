@@ -20,7 +20,7 @@ export async function SiteHeader() {
     signedIn = Boolean(user);
   }
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e9e1d9] bg-cream/95 backdrop-blur-sm">
+    <header className="glass-header sticky top-0 z-30 border-b">
       <div className="page-shell flex h-[72px] items-center justify-between">
         <Link href="/" className="focus-ring flex items-center gap-2.5 rounded-sm">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-[#f0e2df] text-rose">
@@ -57,7 +57,7 @@ export async function SiteHeader() {
             <summary aria-label="Open navigation menu" className="focus-ring grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full hover:bg-white">
               <Menu size={20} />
             </summary>
-            <nav aria-label="Mobile navigation" className="absolute right-0 top-12 grid w-52 gap-1 border border-[#e9e1d9] bg-paper p-2 shadow-quiet">
+            <nav aria-label="Mobile navigation" className="glass-surface absolute right-0 top-12 grid w-52 gap-1 p-2">
               {links.map((link) => (
                 <Link key={link.href} href={link.href} className="rounded px-3 py-2.5 text-sm hover:bg-white">
                   {link.label}

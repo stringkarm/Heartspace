@@ -45,7 +45,7 @@ export default async function CheckInPage({
                 {moods.map((mood) => (
                   <label key={mood} className="cursor-pointer">
                     <input className="peer sr-only" type="radio" name="mood" value={mood} required />
-                    <span className="block border border-[#e4d8d0] px-3 py-2.5 text-center text-sm transition-colors hover:bg-cream peer-checked:border-rose peer-checked:bg-[#f2e8e4] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-rose">{mood}</span>
+                    <span className="block border border-[#e4d8d0] px-3 py-2.5 text-center text-sm transition duration-200 hover:-translate-y-0.5 hover:bg-cream peer-checked:border-rose peer-checked:bg-[#f2e8e4] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-rose">{mood}</span>
                   </label>
                 ))}
               </div>
@@ -67,9 +67,9 @@ export default async function CheckInPage({
                     </li>
                   ))}
                 </ul>
-                <div className="mt-7 divide-y divide-[#e5d9d1] border-y border-[#e5d9d1]">
+                <div className="mt-7 grid gap-3">
                   {history.slice(0, 8).map((item) => (
-                    <article key={item.id} className="py-3">
+                    <article key={item.id} className="glass-surface p-4">
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-sm font-medium">{item.mood}</span>
                         <time className="text-xs text-muted" dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString("en", { month: "short", day: "numeric" })}</time>

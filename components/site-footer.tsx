@@ -5,7 +5,7 @@ export function SiteFooter() {
   const version = commitSha ? commitSha.slice(0, 7) : "local";
 
   return (
-    <footer className="mt-24 border-t border-[#e9e1d9]">
+    <footer className="mt-24 border-t border-white/70 bg-white/25 backdrop-blur-md">
       <div className="page-shell flex flex-col gap-6 py-9 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p>Somewhere to put things down for a while.</p>

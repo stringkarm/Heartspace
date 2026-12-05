@@ -20,11 +20,11 @@ export default async function SettingsPage({
     <div className="page-shell max-w-2xl py-14 sm:py-20">
       <p className="eyebrow">Your account</p>
       <h1 className="mt-3 font-serif text-4xl">Settings & privacy</h1>
-      <section className="mt-8 border-y border-[#e5d9d1] py-6">
+      <section className="glass-surface mt-8 p-6">
         <h2 className="font-serif text-xl">Sign-in email</h2>
         <p className="mt-2 text-sm text-muted">{user.email}</p>
       </section>
-      <section className="border-b border-[#e5d9d1] py-6">
+      <section className="glass-surface mt-4 p-6">
         <h2 className="font-serif text-xl">Your data</h2>
         <p className="mt-2 text-sm leading-6 text-muted">Your journal and check-ins are private to your account. You can export your stored entries, check-ins, community posts, comments, reports, and settings. Account deletion permanently removes your account and its associated data.</p>
         <Link href="/privacy" className="soft-link mt-3 inline-block text-sm">Read the privacy details</Link>
@@ -34,7 +34,7 @@ export default async function SettingsPage({
       </p>}
       <a href="/api/account/export" className="mt-7 inline-block rounded-full border border-[#c9aaa5] px-5 py-3 text-sm hover:bg-white">Download my data</a>
       <form action={signOut} className="mt-4"><button className="rounded-full border border-[#c9aaa5] px-5 py-3 text-sm hover:bg-white">Sign out</button></form>
-      <section className="mt-10 border-t border-[#e5d9d1] pt-7">
+      <section className="glass-surface mt-10 p-6">
         <h2 className="font-serif text-xl text-[#82474a]">Delete your account</h2>
         <p className="mt-2 text-sm leading-6 text-muted">This is permanent. Your account and private data will be removed. This cannot be undone.</p>
         <form action={deleteAccount} className="mt-4 flex flex-col items-start gap-3">

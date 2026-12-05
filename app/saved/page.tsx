@@ -62,9 +62,9 @@ export default async function SavedPage({
           </div>
         </div>
       )}
-      <div className="mt-8 divide-y divide-[#e5d9d1] border-y border-[#e5d9d1]">
+      <div className="mt-8 grid gap-3">
         {posts.map((post) => (
-          <article key={post.id} className="py-6">
+          <article key={post.id} className="glass-surface p-5 sm:p-6">
             <p className="text-xs text-muted">{post.anonymous_name} · {post.category}</p>
             {post.content_warning ? (
               <details className="mt-3">

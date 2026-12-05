@@ -122,7 +122,7 @@ export function CompanionChat({ initialMode }: { initialMode: string }) {
             key={item.value}
             aria-pressed={mode === item.value}
             onClick={() => setMode(item.value)}
-            className={`focus-ring border px-3 py-3 text-left transition-colors ${mode === item.value ? "border-[#b87b7c] bg-[#f4e9e6]" : "border-[#e8dcd4] bg-white hover:bg-cream"}`}
+            className={`focus-ring border px-3 py-3 text-left transition duration-200 hover:-translate-y-0.5 ${mode === item.value ? "border-[#b87b7c] bg-[#f4e9e6]" : "border-[#e8dcd4] bg-white hover:bg-cream"}`}
           >
             <span className="block text-sm font-medium">{item.label}</span>
             <span className="mt-1 block text-xs leading-5 text-muted">{item.detail}</span>
@@ -150,7 +150,7 @@ export function CompanionChat({ initialMode }: { initialMode: string }) {
             </div>
           </div>
         ) : messages.map((message, index) => (
-          <div key={`${index}-${message.role}`} className={`max-w-[92%] whitespace-pre-wrap px-4 py-3 text-sm leading-7 sm:max-w-[85%] ${message.role === "user" ? "ml-auto bg-[#f3e9e5]" : "border-l-2 border-[#c99a98] bg-cream"}`}>
+          <div key={`${index}-${message.role}`} className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-7 sm:max-w-[85%] ${message.role === "user" ? "ml-auto border border-white/70 bg-[#f3e9e5]" : "border-l-2 border-[#c99a98] bg-white/70"}`}>
             <p className="mb-1 text-[0.65rem] font-semibold uppercase tracking-[.12em] text-muted">{message.role === "user" ? "You" : "Heartspace companion"}</p>
             {message.content}
           </div>

@@ -20,7 +20,7 @@ export default function ReflectionPage() {
     <div className="page-shell max-w-3xl py-16 sm:py-24">
       <p className="eyebrow">A Little Reminder</p>
       <h1 className="mt-3 font-serif text-4xl tracking-[-.045em] sm:text-5xl">A moment for yourself.</h1>
-      <div className="mt-10 border-y border-[#e5d9d1] py-9 sm:py-12">
+      <div className="glass-surface mt-10 p-7 sm:p-10">
         <p className="text-xs uppercase tracking-[.15em] text-muted">A question to sit with</p>
         <p className="mt-5 max-w-2xl font-serif text-3xl leading-[1.4] tracking-[-.025em] sm:text-4xl">“{prompt}”</p>
         <p className="mt-6 max-w-lg text-sm leading-6 text-muted">You don&apos;t need to find an answer. You can let the question be here with you, or leave it for another time.</p>

@@ -51,7 +51,7 @@ export default async function HomePage() {
         </div>
         <div className="relative mx-auto w-full max-w-[430px]">
           <div className="absolute -left-7 top-10 h-40 w-40 rounded-full bg-[#f0dfda] blur-2xl" aria-hidden="true" />
-          <div className="relative border border-[#e8dcd4] bg-[#fffdfa] p-8 shadow-quiet sm:p-10">
+          <div className="glass-surface relative p-8 shadow-quiet sm:p-10">
             <p className="eyebrow">A note for today</p>
             <p className="mt-7 font-serif text-[2rem] leading-[1.3] tracking-[-.035em]">
               You don&apos;t need to have the right words to begin.
@@ -61,7 +61,7 @@ export default async function HomePage() {
               You can talk, write, read, or simply stay for a while.
             </p>
           </div>
-          <div className="relative ml-auto mt-4 w-[75%] border border-[#e8dcd4] bg-[#f3e9e5] px-5 py-4">
+          <div className="glass-surface relative ml-auto mt-4 w-[75%] px-5 py-4">
             <p className="text-xs uppercase tracking-[.13em] text-mauve">No pressure. No perfect words.</p>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default async function HomePage() {
           </div>
           <div className="grid border-l border-t border-[#e1d6ce] sm:grid-cols-2 lg:grid-cols-5">
             {doors.map(({ icon: Icon, title, copy, href }) => (
-              <Link key={title} href={href} className="focus-ring group border-b border-r border-[#e1d6ce] bg-cream p-6 transition-colors hover:bg-white sm:p-7">
+              <Link key={title} href={href} className="focus-ring group border-b border-r border-[#e1d6ce] bg-cream p-6 transition duration-200 hover:-translate-y-1 hover:bg-white sm:p-7">
                 <span className="mb-8 grid h-10 w-10 place-items-center rounded-full bg-[#f0e2df] text-rose"><Icon size={18} /></span>
                 <span className="block font-serif text-xl">{title}</span>
                 <span className="mt-2 block text-sm leading-6 text-muted">{copy}</span>
@@ -100,13 +100,13 @@ export default async function HomePage() {
             Heartspace brings a thoughtful AI companion, a private journal, anonymous stories, and opt-in peer connections together in one gentle place.
           </p>
         </div>
-        <div className="grid gap-0 border-y border-[#e5d9d1]">
+        <div className="glass-surface grid gap-0 p-4 sm:p-6">
           {[
             ["01", "Talk it through", "Choose whether you want listening, advice, or a few questions to help you reflect.", "/companion"],
             ["02", "Put it into words", "Write privately. Your journal is yours alone.", "/journal"],
             ["03", "Feel less alone", "Read and share with care in an anonymous community.", "/community"],
           ].map(([number, title, copy, href]) => (
-            <Link key={number} href={href} className="focus-ring grid grid-cols-[44px_1fr_20px] items-start gap-4 border-b border-[#e5d9d1] py-5 last:border-0">
+            <Link key={number} href={href} className="focus-ring grid grid-cols-[44px_1fr_20px] items-start gap-4 border-b border-[#e5d9d1] py-5 transition-transform duration-200 hover:translate-x-1 last:border-0">
               <span className="pt-1 text-xs text-rose">{number}</span>
               <span><span className="font-medium">{title}</span><span className="mt-1 block text-sm leading-6 text-muted">{copy}</span></span>
               <ArrowRight size={16} className="mt-1 text-rose" />
@@ -125,9 +125,9 @@ export default async function HomePage() {
             ) : highlights.length === 0 ? (
               <p className="mt-4 text-sm leading-6 text-muted">When stories are shared, you&apos;ll find a few here. There&apos;s no pressure to write one yourself.</p>
             ) : (
-              <div className="mt-5 divide-y divide-[#e1d6ce] border-y border-[#e1d6ce]">
+              <div className="mt-5 grid gap-3">
                 {highlights.map((post) => (
-                  <article key={post.id} className="py-4">
+                  <article key={post.id} className="glass-surface p-5">
                     <p className="text-xs text-muted">{post.anonymous_name} · {post.category}</p>
                     {post.content_warning ? (
                       <details className="mt-2">
@@ -141,7 +141,7 @@ export default async function HomePage() {
             )}
             <Link href="/community" className="soft-link mt-5 inline-block text-sm">Explore anonymous stories</Link>
           </div>
-          <div className="flex flex-col justify-between border-l border-[#dfd3cb] pl-7 md:pl-10">
+          <div className="glass-surface flex flex-col justify-between p-7 md:p-10">
             <div>
               <p className="eyebrow">A Little Reminder</p>
               <h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.04em]">What have you been carrying silently?</h2>

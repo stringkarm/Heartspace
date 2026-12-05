@@ -124,9 +124,9 @@ export default async function CommunityPage({
               <p className="mt-2 text-sm leading-6 text-muted">There aren&apos;t any published stories yet. New stories are reviewed before they appear; you never have to be the first.</p>
             </div>
           ) : (
-            <div className="divide-y divide-[#e5d9d1] border-y border-[#e5d9d1]">
+            <div className="grid gap-3">
               {posts.map((post) => (
-                <article id={`post-${post.id}`} key={post.id} className="scroll-mt-24 py-6">
+                <article id={`post-${post.id}`} key={post.id} className="glass-surface scroll-mt-24 p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     <span className="font-medium text-mauve">{post.anonymous_name}</span>
                     <span aria-hidden="true">·</span><span>{post.category}</span>
